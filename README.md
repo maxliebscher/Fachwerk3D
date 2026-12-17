@@ -1,62 +1,65 @@
 <h1 align="center">Fachwerk3D</h1>
-<p align="center">Procedural half-timbered houses for <strong>Three.js</strong> · WebGL 2 preview</p>
+<p align="center">Procedural half-timbered houses for <strong>Three.js</strong> · WebGL 2</p>
 
 <p align="center">
-  <a href="./index.html?lang=en"><img src="open-demo.svg" width="328" alt="Open the house demo"></a>
+  <a href="https://maxliebscher.github.io/Fachwerk3D/"><img src="open-demo.svg" width="328" alt="Launch live demo"></a>
 </p>
 
 <p align="center">
-  <a href="./index.html?house=muehlbach&amp;lang=en"><img src="houses.webp" width="100%" alt="Beside a millstream, timber frames rise around a tower and a bay window. Painted panels and tiled roofs complete the square at dusk."></a>
+  <a href="https://maxliebscher.github.io/Fachwerk3D/?house=muehlbach"><picture>
+    <source media="(prefers-reduced-motion: reduce)" srcset="docs/media/street.webp">
+    <img src="docs/media/house-loop.gif" width="640" alt="A slow orbit around a cross gable, Millbrook’s green timber tower and a stepped brick gable, rendered in Three.js">
+  </picture></a>
 </p>
 
 <p align="center">
-  <a href="./index.html?house=muehlbach&amp;lang=en">Millbrook</a> ·
-  <a href="./index.html?house=giebelhaus&amp;lang=en">Red gable house</a> ·
-  <a href="./index.html?house=zwerchhaus&amp;lang=en">Cross gable</a> ·
+  <a href="https://maxliebscher.github.io/Fachwerk3D/">Live demo</a> ·
+  <a href="https://maxliebscher.github.io/Fachwerk3D/?lang=de" lang="de">Deutsche Demo</a> ·
+  <a href="#seven-houses">Seven houses</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#house-api">House API</a> ·
-  <a href="#local-use">Run locally</a> ·
+  <a href="#run-locally">Run locally</a> ·
   <a href="LICENSE">MIT license</a>
 </p>
 
-Start with a narrow street frontage. Add a storey, project a bay window over the door and move the tower to the other corner. Fachwerk3D builds the timbers, infill, windows, floors and roof from one editable configuration. Each call returns a Three.js group you can place in your own scene.
+Open [Millbrook](https://maxliebscher.github.io/Fachwerk3D/?house=muehlbach) and look up past the bay window. A painted flower sits just below the ridge. Switch the frame from green to dark oak, then turn the corner to see how the braces wrap around the tower.
 
-The film shows the generator houses in a custom village scene. The package supplies the houses. The water, planting, stage lighting, props and construction sequence belong to the film.
+Fachwerk3D builds a house from one editable configuration. Choose the number of storeys and bays, set the overhangs and add a tower or projecting window. The generator produces the frame, infill, openings, floors and roof as a Three.js group you can place in your scene.
 
 ## Seven houses
 
-Choose a house with the seven illustrated buttons in the [demo](./index.html?lang=en). Switch between English and German with **EN** and **DE**. Try the four timber finishes. Drag to orbit, scroll or pinch to zoom, and use the crosshair to return to the opening view. Switching the finish keeps your current angle and zoom.
+Select any picture to open that house. Drag to orbit, scroll or pinch to zoom, and press the crosshair to reset the view. The four finish buttons change the timber without moving the camera. **EN** and **DE** switch languages.
 
-| Design | Look for |
-| --- | --- |
-| [Millbrook](./index.html?house=muehlbach&lang=en) | A right-hand tower, a bay window, diamond glazing and painted panels |
-| [Red gable house](./index.html?house=giebelhaus&lang=en) | A wider seven-bay front with the tower on the left |
-| [Corner house](./index.html?house=eckhaus&lang=en) | A square six-by-six plan with a corner tower |
-| [Cross gable](./index.html?house=zwerchhaus&lang=en) | A narrower projecting gable with its own tiled roof |
-| [Townhouse](./index.html?house=stadt&lang=en) | Two storeys, an overhang and crossed braces |
-| [Narrow gable house](./index.html?house=schmal&lang=en) | Three bays under a slate roof |
-| [Stepped gable](./index.html?house=staffel&lang=en) | A stone ground floor and a stepped brick gable |
+<p align="center">
+  <a href="https://maxliebscher.github.io/Fachwerk3D/?house=muehlbach"><img src="docs/media/millbrook.webp" width="49%" alt="Millbrook with a right-hand tower, a green frame and painted infill"></a>
+  <a href="https://maxliebscher.github.io/Fachwerk3D/?house=giebelhaus"><img src="docs/media/red-gable.webp" width="49%" alt="Red gable with a left-hand tower and a wider facade"></a>
+</p>
+
+**Two corner towers.** [Millbrook](https://maxliebscher.github.io/Fachwerk3D/?house=muehlbach) has six bays across the front and diamond glazing. [Red gable](https://maxliebscher.github.io/Fachwerk3D/?house=giebelhaus) adds a seventh bay and moves the tower to the left. Both have a projecting window above the street.
+
+<p align="center">
+  <a href="https://maxliebscher.github.io/Fachwerk3D/?house=eckhaus"><img src="docs/media/corner-house.webp" width="32%" alt="Corner house on a square footprint"></a>
+  <a href="https://maxliebscher.github.io/Fachwerk3D/?house=zwerchhaus"><img src="docs/media/cross-gable.webp" width="32%" alt="Cross gable with a tall upper window and red tile roof"></a>
+  <a href="https://maxliebscher.github.io/Fachwerk3D/?house=stadt"><img src="docs/media/townhouse.webp" width="32%" alt="Townhouse with a projecting upper storey and crossed braces"></a>
+</p>
+
+**From plan to roofline.** The [corner house](https://maxliebscher.github.io/Fachwerk3D/?house=eckhaus) has a deeper, square plan. A second gable rises above the central windows of the [cross gable](https://maxliebscher.github.io/Fachwerk3D/?house=zwerchhaus). In the [townhouse](https://maxliebscher.github.io/Fachwerk3D/?house=stadt), the upper storey extends over the entrance.
+
+<p align="center">
+  <a href="https://maxliebscher.github.io/Fachwerk3D/?house=schmal"><img src="docs/media/narrow-gable.webp" width="49%" alt="Three-bay house with a red frame and slate roof"></a>
+  <a href="https://maxliebscher.github.io/Fachwerk3D/?house=staffel"><img src="docs/media/stepped-gable.webp" width="49%" alt="Stepped brick gable above a timber storey and stone ground floor"></a>
+</p>
+
+**Slate and brick.** Follow the pitched roof down to the eaves on the [narrow gable](https://maxliebscher.github.io/Fachwerk3D/?house=schmal). Then turn the [stepped gable](https://maxliebscher.github.io/Fachwerk3D/?house=staffel) sideways to see the tiled roof behind the brickwork.
 
 ## Quick start
 
-To view the seven houses, serve the repository folder with any static HTTP server. The demo already contains its browser dependencies. To make changes to the generator, rebuild it first.
+The [live demo](https://maxliebscher.github.io/Fachwerk3D/) runs without installation. To try the generator in a Three.js project, [download the source](https://github.com/maxliebscher/Fachwerk3D/archive/refs/heads/main.zip) and copy [dist/fachwerk3d.js](dist/fachwerk3d.js) beside your scene module. Use Three.js `0.185.1` with its addons. [index.html](index.html) shows the import map and a complete viewer.
 
-```sh
-npm install
-npm run build
-npx serve .
-```
-
-Open the local address printed by the server. To use the library in another Three.js project, run `npm pack` in the repository and install the generated file from that project.
-
-```sh
-npm install ./fachwerk3d-0.1.0-preview.1.tgz
-```
-
-With a Three.js scene, camera and renderer in place, start from the house in the film.
+With a scene, camera and renderer in place, start from Millbrook and move the tower to the other side.
 
 ```js
-import { exampleHouse, planHouse, buildHouse } from 'fachwerk3d';
+import { exampleHouse, planHouse, buildHouse } from './fachwerk3d.js';
 
 const design = exampleHouse('muehlbach');
 design.floors[1].turret = 'left';
@@ -68,13 +71,9 @@ console.log(plan.dimensions.width, plan.levels, plan.changes);
 const house = buildHouse(design, { detail: 'close' });
 scene.add(house.group);
 renderer.render(scene, camera);
-console.log(house.issues);
-
-// When the house leaves the scene
-house.dispose();
 ```
 
-Or describe a house from scratch. Setting the floor list also sets the storey count.
+To design a smaller house, specify each storey in order from the ground up.
 
 ```js
 const townhouse = buildHouse({
@@ -84,25 +83,42 @@ const townhouse = buildHouse({
 });
 ```
 
+Use `house.setTimberColor('#893a2c')` to repaint the frame. Pass `null` to restore the original finish. Redraw your scene after either change. Call `house.dispose()` when the house leaves the scene.
+
 ## House API
 
-- `exampleHouse(name)` returns a fresh configuration for `muehlbach`, `giebelhaus` or `eckhaus`. The film and the editor share these designs.
-- `createHouseConfig(overrides?)` fills in the generator's defaults and returns fresh JSON data. `floors` and `gables` set their respective counts when the overrides omit those counts. The model accepts editor saves, including legacy numeric strings. Camera and editor state are discarded.
-- `planHouse(config?)` runs in a browser or Node. It returns the normalized configuration, metric dimensions, floor and attic levels, rule adjustments and open planning issues. Identical input yields identical JSON.
-- `buildHouse(config?, options?)` synchronously returns a Three.js `Group`, the same plan, model-local `Box3` bounds, geometry counts and runtime issues. Y is up, the front gable faces +Z, and one unit represents one metre. The tested peer is Three.js 0.185.1.
-- The group represents the assembled exterior and interior in their original positions. Coincident faces are partitioned on the display copy. Compatible opaque meshes share batches. The complete model is intended to move as one object. `stats.sourceMeshes` counts the original visible parts, `stats.meshes` counts the displayed meshes and `stats.triangles` counts their triangle primitives.
-- Every result has `mode === 'preview'` and `exportable === false`. Planning issues describe the layout. Runtime issues add findings from the emitted model. Even an empty issue list leaves the construction and export gates closed.
-- The default `detail: 'street'` samples masonry and steps more sparsely for the surrounding buildings. Use `detail: 'close'` for the entrance at walking distance. Both use the same material maps, door fittings and layout. The extra relief belongs to the preview.
-- The procedural finishes require Canvas 2D. Painted infill needs a browser document. In a worker, use `OffscreenCanvas` with `three.infillArt: 'plain'`. Choose matching Three.js type declarations in TypeScript projects.
-- `house.setTimberColor('#893a2c')` changes the frame finish on this house only. It keeps the geometry, material maps, painted motifs and glazing. Pass `null` to restore the original finish. To save a new base colour, set `timberPreset: 'custom'` and `customTimberColor` in the input design.
-- `dispose()` detaches the group and releases its captured resources. Other live houses can continue using shared finishes. The last handle releases the shared GPU resources. The generator retains a bounded CPU cache of up to 4,000 reusable box shapes. Treat package materials and textures as shared. The host owns any materials or children it adds.
+| Function | Result |
+| --- | --- |
+| `exampleHouse(name)` | A fresh design for `muehlbach`, `giebelhaus` or `eckhaus`. The [demo source](index.html) includes the four other designs. |
+| `createHouseConfig(overrides?)` | Plain editable data with defaults. The floor and gable lists set their own counts unless you provide counts explicitly. |
+| `planHouse(config?)` | Normalized configuration, metric dimensions, levels, rule adjustments and open planning issues. Runs in a browser or Node.js. |
+| `buildHouse(config?, options?)` | A Three.js group, the plan, local `Box3` bounds, geometry counts, issues, finish controls and a disposal method. |
 
-The patterns interpret historical examples. Dimensions, joints and routes are modelling assumptions. This preview provides no structural certification or construction drawings.
+**Placement.** One unit is one metre. Y points up and the front gable faces +Z. Position and rotate the complete group. The display copy batches compatible opaque meshes and separates coincident surfaces. `stats.sourceMeshes` counts the original visible parts, `stats.meshes` the displayed meshes and `stats.triangles` their triangles.
 
-## Local use
+**Surface detail.** The default `detail: 'street'` samples masonry and steps more sparsely. Use `detail: 'close'` near an entrance. Both settings keep the material maps, door fittings and layout. Finishes require Canvas 2D. Painted panels need a browser document. In a worker, use `OffscreenCanvas` with `three.infillArt: 'plain'`.
 
-This standalone preview is generated from the same model as the editor. Its readable modules live under `src/`. The two top-level JavaScript files define the public API and assemble the display meshes. The local source tree includes the preview's reachable modules and excludes the native machining pipeline, editor and film.
+**Lifetime.** Colours belong to each house. Textures and some materials are shared until the last house using them is disposed. The generator keeps a bounded CPU cache of up to 4,000 reusable box shapes. Your application owns any materials or children it adds. See [the TypeScript declarations](index.d.ts) for the full interface.
 
-Install dependencies with `npm install`. Run `npm test` to rebuild and check the package. For browser checks, set `PLAYWRIGHT_MODULE` to a local Playwright ESM entry and optionally set `CHROMIUM_PATH`.
+**Scope.** This is a visual preview. Builds return `mode: 'preview'` and `exportable: false`. There is no GLB export in this package. The patterns interpret historical examples. Dimensions, joints and routes are modelling assumptions without structural certification.
 
-Serve this directory over HTTP and open `index.html` for the seven interactive houses. The included browser demo runs without a CDN. It opens in English and the DE button switches to German. The example redraws on demand, capped at 30 fps. Use `npm pack` for the local consumer archive. The first public release remains manual.
+## Run locally
+
+Serve the repository root over HTTP and open the address printed by the server.
+
+```sh
+npx serve .
+```
+
+The static demo includes its browser dependencies and runs without a CDN. It redraws on demand, capped at 30 fps. To change the generator and rebuild the module, run the following in the repository root.
+
+```sh
+npm install
+npm test
+```
+
+Set `PLAYWRIGHT_MODULE` to a local Playwright ESM entry for the browser checks. Set `CHROMIUM_PATH` to use a custom Chromium executable. Run `npm pack` to create a local package for another project.
+
+## License
+
+[MIT](LICENSE) · [Source and dependency notices](LICENSES.md) · [Three.js license](vendor/three/LICENSE)

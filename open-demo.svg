@@ -1,9 +1,9 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="328" height="66" viewBox="0 0 328 66" role="img" aria-labelledby="label">
-  <title id="label">Open house demo</title>
+  <title id="label">Launch live demo</title>
   <rect x="1" y="1" width="326" height="64" rx="32" fill="#163d35" stroke="#cda977" stroke-width="2"/>
   <g transform="translate(21 13)" fill="none" stroke="#edd09a" stroke-width="1.8">
     <path d="M0 19 16 2l16 17M4 15v22h24V15M4 19h24M16 3v34M4 19l12 13 12-13M4 37l12-13 12 13"/>
   </g>
-  <text x="168" y="40" fill="#fff5df" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" text-anchor="middle">Open house demo</text>
+  <text x="168" y="40" fill="#fff5df" font-family="Arial, Helvetica, sans-serif" font-size="21" font-weight="bold" text-anchor="middle">Launch live demo</text>
   <path d="M286 41l16-16m-16 0h16v16" fill="none" stroke="#edd09a" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
 </svg>

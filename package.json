@@ -5,6 +5,11 @@
   "private": true,
   "license": "MIT",
   "author": "maxliebscher",
+  "homepage": "https://maxliebscher.github.io/Fachwerk3D/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/maxliebscher/Fachwerk3D.git"
+  },
   "keywords": [
     "threejs",
     "architecture",
