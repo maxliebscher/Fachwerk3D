@@ -1,0 +1,42 @@
+{
+  "name": "fachwerk3d",
+  "version": "0.1.0-preview.1",
+  "description": "Procedural half-timbered houses for Three.js",
+  "private": true,
+  "license": "MIT",
+  "author": "maxliebscher",
+  "keywords": [
+    "threejs",
+    "architecture",
+    "half-timbered",
+    "fachwerk",
+    "procedural"
+  ],
+  "type": "module",
+  "main": "./dist/fachwerk3d.js",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/fachwerk3d.js"
+    }
+  },
+  "files": [
+    "dist/fachwerk3d.js",
+    "index.d.ts",
+    "LICENSE",
+    "LICENSES.md"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node build.mjs && node --test test.mjs",
+    "prepack": "node build.mjs"
+  },
+  "peerDependencies": {
+    "three": "~0.185.1"
+  },
+  "devDependencies": {
+    "rolldown": "1.2.6",
+    "three": "~0.185.1"
+  }
+}

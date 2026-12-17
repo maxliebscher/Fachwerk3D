@@ -1,0 +1,306 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Fachwerk3D · House preview</title>
+  <style>
+    * { box-sizing:border-box }
+    :root { color-scheme:dark; --ink:#e7dfd1; --dim:#acb9b8; --brass:#e1b779; --line:#ffffff1a; --edge:clamp(16px,3vw,60px) }
+    html,body { margin:0; height:100% }
+    body { font:14px/1.35 "Segoe UI",system-ui,sans-serif; background:#10191c; color:var(--ink) }
+    main { height:100%; height:100dvh; display:grid; grid-template-rows:auto minmax(0,1fr) auto auto }
+    header,footer,.brand,.controls,#paints,#language,#designs { display:flex; align-items:center }
+    header,footer { padding:0 var(--edge); justify-content:space-between; gap:12px }
+    header { min-height:82px; border-bottom:1px solid var(--line); background:#101a1de6 }
+    .brand { gap:14px }
+    .brand svg { width:37px; height:46px; color:var(--brass) }
+    h1 { margin:0; font:normal 32px/1.1 Garamond,Georgia,serif; letter-spacing:-.03em }
+    h1 small { font:12px/1.3 "Segoe UI",system-ui,sans-serif; display:block; letter-spacing:.01em; margin-top:3px; color:var(--dim) }
+    .controls { gap:clamp(14px,2.4vw,36px) }
+    #paints { gap:7px }
+    #paints::before { content:attr(aria-label); margin-right:6px; color:var(--dim); font-size:13px }
+    button { font:inherit; cursor:pointer; padding:0; border:0; color:inherit; background:none; touch-action:manipulation }
+    button:focus-visible { outline:2px solid #ffc475; outline-offset:3px }
+    button:disabled { cursor:progress }
+    #paints button { width:32px; height:32px; padding:4px; border-radius:50% }
+    #paints button::after { content:''; display:block; width:100%; height:100%; border-radius:50%; background:var(--swatch); box-shadow:inset 0 0 0 1px #ffffff38 }
+    #paints button:hover { background:#ffffff22 }
+    #paints button[aria-pressed=true] { box-shadow:0 0 0 1.5px var(--brass) }
+    #language { border:1px solid #ffffff30; border-radius:7px; padding:3px; gap:2px }
+    #language button { color:var(--dim); font-size:12px; font-weight:600; padding:7px 10px; border-radius:4px }
+    #language button[aria-pressed=true] { color:#f3dec1; background:#354242 }
+    #language button:hover { color:white }
+    #view { min-height:0; min-width:0; position:relative; overflow:hidden; isolation:isolate;
+      background:radial-gradient(ellipse at 50% 77%,#515a59 0%,#37474b 33%,#222f35 67%,#151f24 100%) }
+    #view:not(.ready)::after {
+      content:attr(data-load); position:absolute; inset:50% auto auto 50%; transform:translate(-50%,-50%);
+      font:normal 22px Garamond,Georgia,serif; white-space:nowrap; color:#f4dfbb; pointer-events:none
+    }
+    canvas { display:block; width:100%; height:100%; touch-action:none; cursor:grab }
+    canvas:active { cursor:grabbing }
+    #reset { position:absolute; bottom:18px; right:var(--edge); width:42px; height:42px; display:grid; place-items:center;
+      border:1px solid #ffffff36; border-radius:50%; background:#162327b8 }
+    #reset:hover { background:#36464a; color:var(--brass) }
+    #designs { justify-content:center; padding:14px var(--edge) 10px; gap:clamp(5px,.7vw,12px); border-top:1px solid var(--line) }
+    #designs button { display:flex; align-items:center; justify-content:center; gap:9px; flex:1 1 0; max-width:192px; min-width:0; padding:10px 4px;
+      background:#192529; border:1px solid #324146; border-radius:7px; color:#c6cecb; font-size:clamp(12px,.95vw,15px); line-height:1.15 }
+    #designs svg { width:36px; height:36px; flex:none; stroke:currentColor; stroke-width:1.3; stroke-linejoin:round; stroke-linecap:round; fill:none }
+    #designs button:hover { border-color:#87938f; background:#253236 }
+    #designs button[aria-pressed=true] { border-color:#c79e67; color:#f3d9b2; background:#393328 }
+    #designs button[aria-pressed=true] svg { color:var(--brass) }
+    footer { color:var(--dim); padding-bottom:12px; font-size:12px }
+    output { display:inline-flex; align-items:center; gap:8px }
+    output::before { content:''; width:6px; height:6px; flex:none; background:#7ab59d; border-radius:50% }
+    main[aria-busy=true] output::before { background:var(--brass) }
+    @media(max-width:1190px) {
+      #designs button { flex-direction:column; gap:4px; min-height:74px; padding:5px 2px }
+      #designs svg { width:31px; height:31px }
+    }
+    @media(max-width:790px) {
+      header { min-height:66px; padding-block:8px }
+      h1 { font-size:25px }
+      .brand { gap:7px }
+      .brand svg { width:26px; height:34px }
+      h1 small,#paints::before,footer span { display:none }
+      #paints { gap:3px }
+      #paints button { width:28px; height:28px }
+      #language button { padding:7px }
+      #designs { flex-wrap:wrap; gap:6px; padding-block:10px }
+      #designs button { flex:0 1 calc((100% - 18px)/4); min-height:58px; font-size:11px }
+      #designs svg { width:27px; height:27px }
+      footer { justify-content:center; font-size:11px }
+      #reset { width:36px; height:36px; bottom:10px }
+    }
+    @media(max-width:460px) {
+      header { position:relative; min-height:59px }
+      .controls { gap:0 }
+      #paints { position:absolute; top:71px; left:var(--edge); z-index:1; padding:5px 6px; gap:6px; background:#0f191daa; border-radius:24px }
+      #paints button { width:30px; height:30px }
+      #designs { padding-inline:9px }
+    }
+    @media(max-height:540px) and (orientation:landscape) {
+      h1 small,footer span,#designs svg,#paints::before { display:none }
+      header { min-height:46px; padding-block:3px }
+      .brand svg { height:30px }
+      h1 { font-size:23px }
+      #designs { flex-wrap:nowrap; padding:6px 8px; gap:4px }
+      #designs button { flex:1; min-height:39px; font-size:11px }
+      footer { padding-bottom:4px; font-size:11px; justify-content:center }
+    }
+  </style>
+  <script type="importmap">
+    {"imports":{"three":"./vendor/three/three.module.min.js","three/addons/":"./vendor/three/addons/"}}
+  </script>
+</head>
+<body>
+<main>
+  <header>
+    <div class="brand">
+      <svg viewBox="-2 0 36 40" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M0 19L16 2L32 19 M4 15V37H28V15 M4 19H28 M16 3V37 M4 19L16 32L28 19 M4 37L16 24L28 37"/></svg>
+      <h1>Fachwerk3D<small>Procedural half-timbered houses for Three.js</small></h1>
+    </div>
+    <div class="controls">
+    <div id="paints" role="group" aria-label="Timber finish">
+      <button style="--swatch:conic-gradient(#286160 33%,#893a2c 33% 67%,#432b21 67%)"></button>
+      <button style="--swatch:#286160" data-color="#286160"></button>
+      <button style="--swatch:#893a2c" data-color="#893a2c"></button>
+      <button style="--swatch:#432b21" data-color="#432b21"></button>
+    </div>
+    <div id="language" role="group" aria-label="Language">
+      <button value="en" lang="en" aria-label="English">EN</button>
+      <button value="de" lang="de" aria-label="Deutsch">DE</button>
+    </div>
+    </div>
+  </header>
+  <div id="view" data-load="Building the model …" aria-label="Rotatable house model">
+    <button id="reset" title="Reset view" aria-label="Reset view"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4M7 10h6m-3-3v6"/></svg></button>
+  </div>
+  <nav id="designs" aria-label="House designs">
+    <button value="muehlbach" data-en="Millbrook" data-de="Mühlbach"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M3 16 15 3l11 12M6 13v21h18V13M6 15h18M6 22h19M6 28h18M15 4v11M9 10l12 5M21 10 9 15M9 22v-4h3v4m4 0v-4h3v4M9 28l5-6m-5 0 5 6m5 0-5-6M13 34v-5h4v5M23 13l6-10 6 10zM24 13v15l5 4 5-4V13M24 19h10m-10 8h10m-5-14v14m-5-8 10 8m0-8-10 8"/></svg><span>Millbrook</span></button>
+    <button value="giebelhaus" data-en="Red gable" data-de="Rotgiebel"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 14 7 3l6 11zM3 14v14l5 4 4-4V14M3 20h9M3 27h9M7 14v13m-4-7 9 7m0-7-9 7M11 12l9-10 15 15M12 16h20v18H12V15m0 7h20m-20 6h20M20 3v13m-7-7 15 7m0-7-14 7m1 6v-4h3v4m8 0v-4h3v4M15 23l5 5m0-5-5 5m11-5 5 5m0-5-5 5m-11 6v-5h4v5"/></svg><span>Red gable</span></button>
+    <button value="eckhaus" data-en="Corner house" data-de="Eckhaus"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 15 14 4l13 11M5 13v21h21M5 15h18M5 21h18M5 28h19M14 4v11m-9 6 9 7 9-7m0 7-9-7-9 7M9 15v6m9-6v6M12 34v-5h4v5M21 13l7-11 7 11zM22 13h12v17l-6 4-6-4Zm0 6h12M22 27h12m-6-14v19m-6-13 12 8m0-8-12 8"/></svg><span>Corner house</span></button>
+    <button value="zwerchhaus" data-en="Cross gable" data-de="Zwerchhaus"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 19 6 8h8m8 0h8l4 11h-9m-14 0H2M4 19v15h28V19M4 26h28M9 15l9-13 9 13M11 12v8h14v-8M11 12h14M18 3v9m-2 8v-5h4v5M6 19v7l5-6v6m14 0v-6l5 6v-7M9 27v7m9-7v7m5 0v-5h4v5"/></svg><span>Cross gable</span></button>
+    <button value="stadt" data-en="Townhouse" data-de="Stadthaus"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M2 18 18 3l16 15M5 15v19h26V15M5 17h26M5 25h26M18 3v14m-7-7 14 7m0-7-14 7M5 17l8 8m0-8-8 8m8-8v8m10-8v8m0 0 8-8m-8 0 8 8M16 19h4v4h-4zM9 27h3v4H9zm7 7v-7h4v7m4-7h3v4h-3z"/></svg><span>Townhouse</span></button>
+    <button value="schmal" data-en="Narrow gable" data-de="Schmalgiebel"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M7 17 18 2l11 15M10 13v21h16V13M10 16h16M10 24h16M18 2v14m-6-6 11 6m1-6-11 6M10 16l8 8 8-8M10 24l8-8 8 8M13 34v-7h4v7m4-7h2v4h-2z"/></svg><span>Narrow gable</span></button>
+    <button value="staffel" data-en="Stepped gable" data-de="Staffelgiebel"><svg viewBox="0 0 36 36" aria-hidden="true"><path d="M5 34V15h4v-4h3V7h4V3h4v4h4v4h3v4h4v19zM5 18h26M5 25h26M16 12h4v4h-4zM8 20h4v3H8zm8 0h4v3h-4zm8 0h4v3h-4zM14 34v-3a4 4 0 018 0v3M5 30h9m8 0h9"/></svg><span>Stepped gable</span></button>
+  </nav>
+  <footer>
+    <output id="summary" aria-live="polite">Building preview …</output>
+    <span>Drag to orbit · Scroll or pinch to zoom</span>
+  </footer>
+</main>
+<script type="module">
+  import * as THREE from 'three';
+  import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+  import { buildHouse, exampleHouse } from './dist/fachwerk3d.js';
+
+  const configs = [
+    exampleHouse('muehlbach'), exampleHouse('giebelhaus'), exampleHouse('eckhaus'),
+    { hasDormer: true, cols: 7, three: { infillArt: 'paint' } },
+    { cols: 5, floors: [{ style: 'skelett' }, { style: 'andreaskreuz', overhang: 20 }],
+      three: { depthBays: 4, infillArt: 'border' } },
+    { cols: 3, floors: [{ style: 'andreaskreuz' }], timberPreset: 'red',
+      three: { depthBays: 4, infillArt: 'plain', roofTileStyle: 'schiefer', roofTileColor: '#555b65' } },
+    { cols: 6, floors: [{ material: 'stone' }, { style: 'wilder_mann', overhang: 0 }],
+      gables: [{ shape: 'stufe', mat: 'brick', steps: 6 }], three: { depthBays: 4, infillArt: 'plain' } },
+  ];
+  const view = document.querySelector('#view');
+  const summary = document.querySelector('output');
+  const scene = new THREE.Scene();
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.shadowMap.autoUpdate = false;
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
+  view.appendChild(renderer.domElement);
+  const camera = new THREE.PerspectiveCamera(36, 1, .1, 200);
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enablePan = false;
+  controls.maxPolarAngle = Math.PI * .505;
+  scene.add(new THREE.HemisphereLight(0xfff3e7, 0x84949a, 1.76));
+  const sun = new THREE.DirectionalLight(0xffe5bf, 2.53);
+  sun.position.set(-9.5, 18, 12);
+  sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -12, right: 12, top: 16, bottom: -12, near: .1, far: 50 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.shadow.normalBias = .018;
+  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.radius = 4;
+  sun.shadow.bias = -.00012;
+  scene.add(sun);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200),
+    new THREE.ShadowMaterial({ color: 0x050b0f, opacity: .42 }));
+  ground.rotation.x = -Math.PI / 2;
+  ground.position.y = -.012;
+  ground.receiveShadow = true;
+  scene.add(ground);
+
+  let house, pending = false, lastFrame = -Infinity;
+  function draw() {
+    if (pending) return;
+    pending = true;
+    setTimeout(() => requestAnimationFrame(time => {
+      pending = false;
+      lastFrame = time;
+      renderer.render(scene, camera);
+      if (house) view.classList.add('ready');
+    }), Math.max(0, 1000 / 30 - (performance.now() - lastFrame)));
+  }
+  let fitDistance;
+  function fit() {
+    if (!house) return;
+    const center = house.bounds.getCenter(new THREE.Vector3());
+    const radius = house.bounds.getSize(new THREE.Vector3()).length() / 2;
+    const direction = fitDistance
+      ? camera.position.clone().sub(controls.target).normalize()
+      : new THREE.Vector3(designs[index].value === 'muehlbach' ? -.74 : .96, .36, 1.95).normalize();
+    const zoom = fitDistance ? camera.position.distanceTo(controls.target) / fitDistance : 1;
+    fitDistance = radius * 2.85 * Math.max(1, .88 / camera.aspect);
+    controls.target.copy(center);
+    controls.minDistance = radius * .62;
+    controls.maxDistance = fitDistance * 2.4;
+    camera.position.copy(center).addScaledVector(direction, zoom * fitDistance);
+    controls.update();
+  }
+  function resize() {
+    camera.aspect = Math.max(1, view.clientWidth) / Math.max(1, view.clientHeight);
+    camera.updateProjectionMatrix();
+    renderer.setSize(view.clientWidth, view.clientHeight, false);
+    fit();
+    draw();
+  }
+  const main = document.querySelector('main'), buttons = [...document.querySelectorAll('#paints button')];
+  const designs = [...document.querySelectorAll('#designs button')];
+  const languages = [...document.querySelectorAll('#language button')];
+  const url = new URL(location.href);
+  let english = url.searchParams.get('lang') !== 'de';
+  let index = Math.max(0, designs.findIndex(b => b.value === url.searchParams.get('house')));
+  let choice = 0, lastHouse = index, errorMessage = '';
+  const say = (en, de) => english ? en : de;
+  function saveLocation() {
+    if (url.protocol.startsWith('http')) history.replaceState(null, '', url);
+  }
+  function updateText() {
+    document.documentElement.lang = english ? 'en' : 'de';
+    document.title = 'Fachwerk3D · ' + say('House preview', 'Modellvorschau');
+    document.querySelector('h1 small').textContent = say('Procedural half-timbered houses for Three.js', 'Prozedurale Fachwerkhäuser für Three.js');
+    languages.forEach(b => b.setAttribute('aria-pressed', String(b.value === document.documentElement.lang)));
+    document.querySelector('#language').setAttribute('aria-label', say('Language', 'Sprache'));
+    document.querySelector('#paints').setAttribute('aria-label', say('Timber finish', 'Holzanstrich'));
+    document.querySelector('#designs').setAttribute('aria-label', say('House designs', 'Hausvorlagen'));
+    view.setAttribute('aria-label', say('Rotatable house model', 'Drehbare Modellansicht'));
+    view.dataset.load = errorMessage || say('Building the model …', 'Modell entsteht …');
+    const reset = document.querySelector('#reset');
+    reset.setAttribute('aria-label', reset.title = say('Reset view', 'Ansicht zentrieren'));
+    document.querySelector('footer span').textContent = say('Drag to orbit · Scroll or pinch to zoom', 'Ziehen zum Drehen · Scrollen zum Zoomen');
+    const paints = say(['Original finish', 'Verdigris', 'Oxide red', 'Dark oak'], ['Originalanstrich', 'Grünspan', 'Oxidrot', 'Dunkle Eiche']);
+    buttons.forEach((b, i) => {
+      b.setAttribute('aria-label', b.title = paints[i]);
+      b.setAttribute('aria-pressed', String(i === choice));
+    });
+    designs.forEach((b, i) => {
+      b.querySelector('span').textContent = say(b.dataset.en, b.dataset.de);
+      b.setAttribute('aria-pressed', String(i === index));
+    });
+    if (errorMessage) summary.textContent = errorMessage;
+    else if (!house || main.getAttribute('aria-busy') === 'true') summary.textContent = say('Building preview …', 'Vorschau wird aufgebaut …');
+    else {
+      const n = house.stats.sourceMeshes.toLocaleString(document.documentElement.lang);
+      summary.textContent = say('Preview · ' + n + ' parts · no GLB export', 'Vorschau · ' + n + ' Quellteile · ohne GLB-Export');
+    }
+  }
+  languages.forEach(b => b.onclick = () => {
+    english = b.value === 'en';
+    url.searchParams.set('lang', b.value);
+    saveLocation();
+    updateText();
+  });
+  buttons.forEach((b, i) => b.onclick = () => {
+    if (!house || i === choice) return;
+    house.setTimberColor(b.dataset.color ?? null);
+    choice = i;
+    updateText();
+    draw();
+  });
+  document.querySelector('#reset').onclick = () => { fitDistance = 0; fit(); draw(); };
+  function rebuild() {
+    main.setAttribute('aria-busy', 'true');
+    errorMessage = '';
+    [...designs, ...buttons].forEach(b => b.disabled = true);
+    updateText();
+    requestAnimationFrame(() => setTimeout(() => {
+      try {
+        const next = buildHouse(configs[index], { detail: 'close' });
+        if (choice) next.setTimberColor(buttons[choice].dataset.color);
+        house?.dispose();
+        house = next;
+        scene.add(house.group);
+        fit();
+        renderer.shadowMap.needsUpdate = true;
+        url.searchParams.set('house', designs[index].value);
+        saveLocation();
+        lastHouse = index;
+        draw();
+      } catch (error) {
+        index = lastHouse;
+        errorMessage = error.message;
+      } finally {
+        main.setAttribute('aria-busy', 'false');
+        [...designs, ...buttons].forEach(b => b.disabled = false);
+        updateText();
+      }
+    }, 0));
+  }
+  designs.forEach((b, i) => b.onclick = () => {
+    if (i === index && house && !errorMessage) return;
+    index = i;
+    rebuild();
+  });
+  controls.addEventListener('change', draw);
+  new ResizeObserver(resize).observe(view);
+  resize();
+  rebuild();
+</script>
+</body>
+</html>
