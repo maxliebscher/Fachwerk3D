@@ -102,6 +102,20 @@ Use `house.setTimberColor('#893a2c')` to repaint the frame. Pass `null` to resto
 
 **Scope.** This is a visual preview. Builds return `mode: 'preview'` and `exportable: false`. There is no GLB export in this package. The patterns interpret historical examples. Dimensions, joints and routes are modelling assumptions without structural certification.
 
+## Farm buildings
+
+`fachwerk3d/rural` is a separate, lighter path for villages. Timbers are clean beams that meet at their axes, without joints, stairs or interiors. Open [rural.html](rural.html) to look at the presets.
+
+```js
+import { createRural, createRuralMaterials } from 'fachwerk3d/rural';
+
+const materials = createRuralMaterials({ timber: '#3b2a20' });
+const farm = createRural('farmhouse', { length: 14, width: 9, pitch: 48, seed: 12 }, { materials });
+scene.add(farm.group);
+```
+
+A preset fixes footprint, storeys, bay width, roof pitch, bracing and openings. Pass your own values to override it. `openings` lists windows, doors, gates and hatches by `side`, `storey` (or `'gable'`), distance `at` from the wall centre, `width`, `height` and `sill`. A value the generator cannot draw cleanly throws a `RangeError`. The ridge runs along X and the front faces +Z. Use `detail: 'near'`, `'mid'` or `'far'`, or `createRuralGeometry` to merge buildings yourself.
+
 ## Run locally
 
 Serve the repository root over HTTP and open the address printed by the server.

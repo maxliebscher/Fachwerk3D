@@ -1,0 +1,150 @@
+// One timber-framed wall field, drawn in wall coordinates: u to the right, v up, seen from outside.
+import { cut } from './bag.js';
+
+const PROUD = .028, DEPTH = .11;
+
+/** `frame` maps (u, v, out) to local space. `limits` are half planes [a, b, c] that clip a gable field. */
+export function createField(bag, frame, limits = []) {
+  const clip = poly => limits.reduce((p, [a, b, c]) => p.length ? cut(p, a, b, c) : p, poly);
+  function plate(key, poly, out, tint, uvOf = (u, v) => [u, v]) {
+    const p = clip(poly); if (p.length > 2) bag.face(key, p.map(([u, v]) => frame(u, v, out)), p.map(q => uvOf(...q)), tint);
+  }
+  function slab(key, poly, out, depth, tint, uvOf = (u, v) => [u, v]) {
+    const p = clip(poly); if (p.length < 3) return;
+    bag.face(key, p.map(([u, v]) => frame(u, v, out)), p.map(q => uvOf(...q)), tint);
+    for (let i = 0; i < p.length; i++) {
+      const a = p[i], b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-4) continue;
+      bag.face(key, [frame(...a, out - depth), frame(...b, out - depth), frame(...b, out), frame(...a, out)], [[0, 0], [l, 0], [l, depth], [0, depth]], tint);
+    }
+  }
+  function beam(u0, v0, u1, v1, w, tint = 1, out = PROUD, key = 'timber') {
+    const l = Math.hypot(u1 - u0, v1 - v0); if (l < .02) return;
+    const du = (u1 - u0) / l, dv = (v1 - v0) / l, h = w / 2, s = (u0 * 7.3 + v0 * 3.1) % 5;
+    slab(key, [[u0 + dv * h, v0 - du * h], [u1 + dv * h, v1 - du * h], [u1 - dv * h, v1 + du * h], [u0 - dv * h, v0 + du * h]],
+      out, DEPTH, tint, (u, v) => [(u - u0) * du + (v - v0) * dv + s, (v - v0) * du - (u - u0) * dv + s]);
+  }
+  return { plate, slab, beam };
+}
+
+const rect = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+
+/**
+ * Framing, infill and openings of one storey or gable.
+ * o: { len, y0, y1, bay, rails, braces, openings, fill, timber, jitter, rnd, clad, gable }
+ */
+export function buildWall(bag, frame, o) {
+  const { len, y0, y1, rnd } = o, f = createField(bag, frame, o.limits);
+  const w = o.timber, wob = () => 1 + (rnd() - .5) * .22, shade = () => .86 + rnd() * .28;
+  const holes = o.openings.map(q => ({ ...q, u0: len / 2 + q.at - q.width / 2, u1: len / 2 + q.at + q.width / 2, v0: y0 + q.sill, v1: y0 + q.sill + q.height }));
+  if (o.clad === 'boards') boards(f, holes, o);
+  else if (o.clad === 'plain') infill(f, holes, [0, len], [y0, y1], o, () => 1);
+  else {
+    const posts = [0, len]; const near = u => posts.some(p => Math.abs(p - u) < .42);
+    for (const h of holes) posts.push(h.u0 - w / 2, h.u1 + w / 2);
+    if (o.centrePost && !holes.some(h => h.u0 < len / 2 + .1 && h.u1 > len / 2 - .1) && !near(len / 2)) posts.push(len / 2);
+    const n = Math.max(1, Math.round(len / o.bay));
+    for (let i = 1; i < n; i++) { const u = i * len / n; if (!near(u) && !holes.some(h => u > h.u0 - .3 && u < h.u1 + .3)) posts.push(u); }
+    posts.sort((a, b) => a - b);
+    const levels = []; for (let i = 1; i <= o.rails; i++) levels.push(y0 + (y1 - y0) * i / (o.rails + 1));
+    infill(f, holes, posts, [y0, ...levels, y1], o, () => .95 + rnd() * .08);
+    f.beam(0, y0 + w / 2, len, y0 + w / 2, w, shade()); if (!o.gable) f.beam(0, y1 - w / 2, len, y1 - w / 2, w, shade());
+    const jamb = u => o.gable && holes.find(h => Math.abs(u - h.u0 + w / 2) < .01 || Math.abs(u - h.u1 - w / 2) < .01), under = v => Math.max(y0 + w, ...levels.filter(q => q < v)), over = v => Math.min(y1, ...levels.filter(q => q > v));
+    posts.forEach((u, i) => { const h = jamb(u); if (h) return f.beam(u, under(h.v0), u, over(h.v1), w * .8, shade()); const e = i === 0 ? w / 2 : i === posts.length - 1 ? -w / 2 : 0; f.beam(u + e, y0 + w, u + e, o.gable ? y1 : y1 - w, w * (e ? 1.15 : wob()), shade()); });
+    const free = (a, b) => !holes.some(h => h.u1 > a + .05 && h.u0 < b - .05);
+    for (let i = 1; i < posts.length; i++) {
+      const a = posts[i - 1], b = posts[i], hole = holes.find(h => h.u0 > a - .1 && h.u1 < b + .1);
+      if (hole) { if (hole.v0 > y0 + w + .2) f.beam(a, hole.v0 - w * .4, b, hole.v0 - w * .4, w * .8, shade()); const gap = y1 - w - hole.v1, q = gap < w * 1.3 && !o.gable ? Math.max(gap, .02) : w * .8; f.beam(a, hole.v1 + q / 2, b, hole.v1 + q / 2, q, shade()); }
+      else for (const v of levels) f.beam(a, v, b, v, w * .82 * wob(), shade());
+    }
+    for (const b of braceLines(o.braces, posts, y0 + w, y1 - (o.gable ? 0 : w), free)) f.beam(...b, w * .86 * wob(), shade(), PROUD + .004);
+  }
+  for (const h of holes) opening(f, h, o);
+}
+
+/** Patterns are drawn as whole figures, so a panel with a window never gets half a brace. */
+function braceLines(pattern, posts, v0, v1, free) {
+  const out = [], n = posts.length, h = v1 - v0;
+  const lean = (corner, inner, top) => { const run = Math.min(Math.abs(inner - corner) - .1, h * .75); if (run < .35) return; const s = Math.sign(inner - corner); out.push([corner + s * run, v0, corner + s * .08, v0 + h * top]); };
+  if (!pattern || pattern === 'none' || n < 3) return out;
+  const panel = i => [posts[i], posts[i + 1]];
+  if (pattern === 'long' || pattern === 'man') {
+    if (free(...panel(0))) lean(posts[0], posts[1], pattern === 'man' ? .68 : .97);
+    if (free(...panel(n - 2))) lean(posts[n - 1], posts[n - 2], pattern === 'man' ? .68 : .97);
+  }
+  if (pattern === 'man') for (let i = 1; i < n - 1; i++) {        // long foot braces and short head braces on inner posts
+    if (!free(...panel(i - 1)) || !free(...panel(i)) || i % 2 === 0 && n > 5) continue;
+    for (const s of [-1, 1]) { const side = s < 0 ? posts[i] - posts[i - 1] : posts[i + 1] - posts[i], r = Math.min(side - .12, h * .5), q = Math.min(side - .12, .42); out.push([posts[i] + s * r, v0, posts[i] + s * .06, v0 + h * .66], [posts[i] + s * q, v1, posts[i] + s * .06, v1 - h * .22]); }
+  }
+  if (pattern === 'cross') for (let i = 0; i < n - 1; i += 2) if (free(...panel(i))) { const [a, b] = panel(i); out.push([a + .08, v0, b - .08, v1], [b - .08, v0, a + .08, v1]); }
+  return out;
+}
+
+function infill(f, holes, us, vs, o, tone) {
+  const uu = [...new Set([...us, ...holes.flatMap(h => [h.u0, h.u1])])].sort((a, b) => a - b), vv = [...new Set([...vs, ...holes.flatMap(h => [h.v0, h.v1])])].sort((a, b) => a - b);
+  for (let i = 1; i < uu.length; i++) for (let j = 1; j < vv.length; j++) {
+    const u = (uu[i] + uu[i - 1]) / 2, v = (vv[j] + vv[j - 1]) / 2; if (uu[i] - uu[i - 1] < 1e-4 || vv[j] - vv[j - 1] < 1e-4) continue;
+    if (!holes.some(h => u > h.u0 && u < h.u1 && v > h.v0 && v < h.v1)) f.plate(o.fill, rect(uu[i - 1], vv[j - 1], uu[i], vv[j]), 0, tone());
+  }
+}
+
+function boards(f, holes, o) {
+  const { rnd, len, y0, y1 } = o; f.plate('dark', rect(0, y0, len, y1), -.09);
+  for (let u = 0; u < len - .01;) {
+    const w = Math.min(.17 + rnd() * .1, len - u), a = u + .006, b = u + w - .006, out = .008 + rnd() * .014, t = .72 + rnd() * .42, k = rnd() * 9;
+    let runs = [[y0 - .04 - rnd() * .05, y1]];
+    for (const h of holes) if (h.u1 > a && h.u0 < b) runs = runs.flatMap(([p, q]) => [[p, Math.min(q, h.v0)], [Math.max(p, h.v1), q]].filter(r => r[1] - r[0] > .03));
+    for (const [p, q] of runs) f.slab('boards', rect(a, p, b, q), out, .03, t, (x, y) => [y + k, x + k]);
+    u += w;
+  }
+}
+
+/** Windows, doors, gates and hatches share one reveal. */
+function opening(f, h, o) {
+  const back = -.1, { u0, u1, v0, v1 } = h, W = u1 - u0, H = v1 - v0, { rnd } = o;
+  const reveal = (key, d) => { const q = rect(u0, v0, u1, v1), deep = createReveal(q, d); for (const [p, uv] of deep) f.raw(key, p, uv); };
+  f.raw = (key, p, uv, t = 1) => o.bag.face(key, p.map(q => o.frame(...q)), uv, t);
+  const bar = (a, b, c, d, out, key = 'trim', t = 1, depth = .035) => f.slab(key, rect(a, b, c, d), out, depth, t, d - b > c - a ? (u, v) => [v, u] : undefined);
+  if (h.kind === 'window') {
+    reveal('trim', back); f.plate('glass', rect(u0, v0, u1, v1), back + .012, .8 + rnd() * .4);
+    const e = .055, m = .024, leaves = W > .62 ? 2 : 1, rows = H > .95 ? 3 : 2;
+    bar(u0, v0, u0 + e, v1, -.03); bar(u1 - e, v0, u1, v1, -.03); bar(u0 + e, v0, u1 - e, v0 + e, -.03); bar(u0 + e, v1 - e, u1 - e, v1, -.03);
+    if (leaves === 2) bar((u0 + u1) / 2 - e * .6, v0 + e, (u0 + u1) / 2 + e * .6, v1 - e, -.026);
+    if (o.detail !== 'far') for (let r = 1; r < rows; r++) bar(u0 + e, v0 + H * r / rows - m / 2, u1 - e, v0 + H * r / rows + m / 2, -.05);
+    bar(u0 - .05, v0 - .05, u1 + .05, v0, .06, 'trim', .95, .09);
+    if (h.shutters && o.detail !== 'far') for (const s of [-1, 1]) {
+      const sw = W * .5, a = s < 0 ? u0 - sw - .03 : u1 + .03; bar(a, v0, a + sw, v1, .062, 'paint', .92 + rnd() * .16, .03);
+      for (const y of [.18, .78]) bar(a + .04, v0 + H * y, a + sw - .04, v0 + H * y + .07, .078, 'paint', .82, .016);
+    }
+  } else if (h.kind === 'door' || h.kind === 'hatch') {
+    reveal('timber', back); const n = Math.max(2, Math.round(W / .19));
+    const lite = h.kind === 'door' && h.light ? .34 : 0, top = v1 - lite;
+    for (let i = 0; i < n; i++) f.slab('paint', rect(u0 + W * i / n + .004, v0 + .02, u0 + W * (i + 1) / n - .004, top), -.045 + rnd() * .004, .03, .9 + rnd() * .16, (u, v) => [v, u]);
+    f.plate('dark', rect(u0, v0, u1, top), back + .02);
+    if (lite) { f.plate('glass', rect(u0, top, u1, v1), back + .02); bar(u0, top, u1, top + .06, -.03, 'timber'); }
+    if (o.detail !== 'far') { for (const y of [.2, .8]) bar(u0 + .06, v0 + (top - v0) * y, u1 - .06, v0 + (top - v0) * y + .09, -.026, 'paint', .8, .02); if (h.kind === 'door') { bar(u1 - .16, v0 + 1.02, u1 - .11, v0 + 1.07, .012, 'metal', 1, .04); } }
+  } else if (h.kind === 'gate') {
+    reveal('timber', back); const open = h.open ?? 0;
+    for (const s of [-1, 1]) leaf(f, h, s, open, o);
+  }
+}
+
+function createReveal([a, b, c, d], back) {
+  const uv = [[0, 0], [1, 0], [1, .1], [0, .1]], side = (p, q) => [[[...p, 0], [...q, 0], [...q, back], [...p, back]], uv];
+  return [side(a, b), side(b, c), side(c, d), side(d, a)];
+}
+
+/** One gate leaf, hinged at the jamb and swung outwards by `open` (0 to 1). */
+function leaf(f, h, s, open, o) {
+  const W = (h.u1 - h.u0) / 2, hinge = s < 0 ? h.u0 : h.u1, H = h.v1 - h.v0, ang = open * 1.85, c = Math.cos(ang), q = Math.sin(ang), n = Math.max(3, Math.round(W / .21)), { rnd } = o;
+  const at = (t, v, e) => [hinge - s * (t * c + e * q * -1), h.v0 + v, .0 + t * q + e * c * 1 - .05 * (1 - open)];
+  const boardPlate = (t0, t1, v0, v1, e, th, tint, key = 'boards') => {
+    const F = [[t0, v0], [t1, v0], [t1, v1], [t0, v1]], front = F.map(p => at(...p, e)), rear = F.map(p => at(...p, e - th)), uv = F.map(([t, v]) => [v + hinge, t]);
+    const flip = s > 0; const push = (p, u) => f.raw(key, flip ? [...p].reverse() : p, flip ? [...u].reverse() : u, tint);
+    push(front, uv); push([...rear].reverse(), [...uv].reverse());
+    for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; push([rear[i], rear[j], front[j], front[i]], [[0, 0], [1, 0], [1, .03], [0, .03]]); }
+  };
+  for (let i = 0; i < n; i++) boardPlate(W * i / n + .005, W * (i + 1) / n - .005, .04, H - .03, 0, .03, .74 + rnd() * .36);
+  if (o.detail === 'far') return;
+  for (const y of [.13, .8]) boardPlate(.04, W - .06, H * y, H * y + .13, .026, .026, .7);
+  for (const y of [.13, .8]) boardPlate(0, W * .7, H * y + .045, H * y + .085, .034, .008, 1, 'metal');
+}
