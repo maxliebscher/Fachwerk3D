@@ -113,7 +113,51 @@ export interface HouseConfig {
   };
 }
 
-export type HouseInput = PartialFields<HouseConfig>;
+export type HouseInput = PartialFields<HouseConfig> & { kind?: 'house' };
+
+export type FarmKind = 'farmhouse' | 'barn' | 'shed' | 'church';
+type FarmWall = 'plaster' | 'brick' | 'stone' | 'boards';
+type FarmSide = 'front' | 'right' | 'back' | 'left';
+/** Farm buildings keep the names and units of the house settings; footprint and openings are in metres. */
+export interface FarmConfig {
+  kind: FarmKind;
+  seed: number;
+  length: Numeric;
+  width: Numeric;
+  bay: Numeric;
+  rails: Numeric;
+  thick: Numeric;
+  sockel: boolean;
+  sockelH: Numeric;
+  foundation: Numeric;
+  roofOverhang: Numeric;
+  verge: Numeric;
+  hip: Numeric;
+  sag: Numeric;
+  fullFrame: boolean;
+  floors: { style: 'skelett' | 'k_streben' | 'hessenmann' | 'andreaskreuz' | 'leer'; material: FarmWall; height: Numeric; overhang: Numeric }[];
+  /** Right gable first. The pitch of the first entry is used for the roof. */
+  gables: { shape: 'sattel' | 'krueppel'; mat: FarmWall; pitch: Numeric }[];
+  clad: { [side in FarmSide]?: FarmWall };
+  openings: { side?: FarmSide; storey?: number | 'gable'; at?: number; width?: number; height?: number; sill?: number;
+    kind?: 'window' | 'door' | 'gate' | 'hatch'; shape?: 'diamond'; shutters?: boolean; light?: boolean; plain?: boolean; open?: number }[];
+  canopies: { side?: FarmSide; at?: number; width?: number; depth?: number; y?: number }[];
+  chimneys: { at: number; offset?: number; height?: number }[];
+  turret: { at?: number; size?: number; height?: number; spire?: number; shape?: 'square' | 'octagon'; material?: 'slate' | 'boards' | 'plaster' } | null;
+  timberPreset: string;
+  customTimberColor: string;
+  plasterColor: string;
+  stoneColor: string;
+  brickColor: string;
+  boardColor: string;
+  winShutterColor: string;
+  frameColor: string;
+  three: { roofTileColor: string };
+}
+export type FarmInput = { kind: FarmKind } & PartialFields<Omit<FarmConfig, 'kind'>>;
+export interface FarmPlan extends Omit<HousePlan, 'config'> { config: FarmConfig; farm: object }
+/** `group` holds one named group per part: roof, rafters, frame, infill, openings, plinth, ... */
+export interface FarmPreview extends Omit<HousePreview, 'plan'> { plan: FarmPlan }
 export interface HousePlan {
   config: HouseConfig;
   dimensions: {
@@ -138,7 +182,10 @@ export interface HousePreview {
   dispose(): void;
 }
 
+export function createHouseConfig(input: FarmInput): FarmConfig;
 export function createHouseConfig(input?: HouseInput): HouseConfig;
 export function exampleHouse(name: 'muehlbach' | 'giebelhaus' | 'eckhaus'): HouseConfig;
+export function planHouse(input: FarmInput): FarmPlan;
 export function planHouse(input?: HouseInput): HousePlan;
+export function buildHouse(input: FarmInput, options?: { mode?: 'preview'; detail?: 'street' | 'close' }): FarmPreview;
 export function buildHouse(input?: HouseInput, options?: { mode?: 'preview'; detail?: 'street' | 'close' }): HousePreview;

@@ -12,6 +12,7 @@ export function createField(bag, frame, limits = []) {
   function slab(key, poly, out, depth, tint, uvOf = (u, v) => [u, v]) {
     const p = clip(poly); if (p.length < 3) return;
     bag.face(key, p.map(([u, v]) => frame(u, v, out)), p.map(q => uvOf(...q)), tint);
+    if (bag.full) { const r = [...p].reverse(); bag.face(key, r.map(([u, v]) => frame(u, v, out - depth)), r.map(q => uvOf(...q)), tint * .9); }
     for (let i = 0; i < p.length; i++) {
       const a = p[i], b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-4) continue;
       bag.face(key, [frame(...a, out - depth), frame(...b, out - depth), frame(...b, out), frame(...a, out)], [[0, 0], [l, 0], [l, depth], [0, depth]], tint);
@@ -34,10 +35,11 @@ const rect = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
  */
 export function buildWall(bag, frame, o) {
   const { len, y0, y1, rnd } = o, f = createField(bag, frame, o.limits);
+  const part = o.gable ? 'rafters' : 'frame', before = bag.use(part);          // a gable triangle stands and falls with the roof frame
   const w = o.timber, wob = () => 1 + (rnd() - .5) * .22, shade = () => .86 + rnd() * .28;
-  const holes = o.openings.map(q => ({ ...q, u0: len / 2 + q.at - q.width / 2, u1: len / 2 + q.at + q.width / 2, v0: y0 + q.sill, v1: y0 + q.sill + q.height }));
-  if (o.clad === 'boards') boards(f, holes, o);
-  else if (o.clad === 'plain') infill(f, holes, [0, len], [y0, y1], o, () => 1);
+  const all = o.openings.map(q => ({ ...q, u0: len / 2 + q.at - q.width / 2, u1: len / 2 + q.at + q.width / 2, v0: y0 + q.sill, v1: y0 + q.sill + q.height })), holes = all.filter(h => h.shape !== 'diamond');
+  if (o.clad === 'boards') { bag.use('infill'); boards(f, holes, o); bag.use(part); }
+  else if (o.clad === 'plain') infill(f, holes, [0, len], [y0, y1], o, () => 1, bag);
   else {
     const posts = [0, len]; const near = u => posts.some(p => Math.abs(p - u) < .42);
     for (const h of holes) posts.push(h.u0 - w / 2, h.u1 + w / 2);
@@ -46,7 +48,7 @@ export function buildWall(bag, frame, o) {
     for (let i = 1; i < n; i++) { const u = i * len / n; if (!near(u) && !holes.some(h => u > h.u0 - .3 && u < h.u1 + .3)) posts.push(u); }
     posts.sort((a, b) => a - b);
     const levels = []; for (let i = 1; i <= o.rails; i++) levels.push(y0 + (y1 - y0) * i / (o.rails + 1));
-    infill(f, holes, posts, [y0, ...levels, y1], o, () => .95 + rnd() * .08);
+    infill(f, holes, posts, [y0, ...levels, y1], o, () => .95 + rnd() * .08, bag);
     let from = 0; for (const h of holes.filter(h => h.v0 < y0 + .05).sort((a, b) => a.u0 - b.u0)) { f.beam(from, y0 + w / 2, h.u0, y0 + w / 2, w, shade()); from = h.u1; } f.beam(from, y0 + w / 2, len, y0 + w / 2, w, shade());
     if (!o.gable) f.beam(0, y1 - w / 2, len, y1 - w / 2, w, shade());
     const jamb = u => o.gable && holes.find(h => Math.abs(u - h.u0 + w / 2) < .01 || Math.abs(u - h.u1 - w / 2) < .01), under = v => Math.max(y0 + w, ...levels.filter(q => q < v)), over = v => Math.min(y1, ...levels.filter(q => q > v));
@@ -59,7 +61,7 @@ export function buildWall(bag, frame, o) {
     }
     for (const b of braceLines(o.braces, posts, y0 + w, y1 - (o.gable ? 0 : w), free)) f.beam(...b, w * .86 * wob(), shade(), PROUD + .004);
   }
-  for (const h of holes) opening(f, h, o);
+  bag.use('openings'); for (const h of all) opening(f, h, o); bag.use(before);
 }
 
 /** Patterns are drawn as whole figures, so a panel with a window never gets half a brace. */
@@ -80,12 +82,14 @@ function braceLines(pattern, posts, v0, v1, free) {
   return out;
 }
 
-function infill(f, holes, us, vs, o, tone) {
+function infill(f, holes, us, vs, o, tone, bag) {
+  const before = bag.use(o.clad === 'plain' && o.fill === 'stone' ? 'plinth' : 'infill');
   const uu = [...new Set([...us, ...holes.flatMap(h => [h.u0, h.u1])])].sort((a, b) => a - b), vv = [...new Set([...vs, ...holes.flatMap(h => [h.v0, h.v1])])].sort((a, b) => a - b);
   for (let i = 1; i < uu.length; i++) for (let j = 1; j < vv.length; j++) {
     const u = (uu[i] + uu[i - 1]) / 2, v = (vv[j] + vv[j - 1]) / 2; if (uu[i] - uu[i - 1] < 1e-4 || vv[j] - vv[j - 1] < 1e-4) continue;
     if (!holes.some(h => u > h.u0 && u < h.u1 && v > h.v0 && v < h.v1)) f.plate(o.fill, rect(uu[i - 1], vv[j - 1], uu[i], vv[j]), 0, tone());
   }
+  bag.use(before);
 }
 
 function boards(f, holes, o) {
@@ -105,7 +109,10 @@ function opening(f, h, o) {
   const reveal = (key, d) => { const q = rect(u0, v0, u1, v1), deep = createReveal(q, d); for (const [p, uv] of deep) f.raw(key, p, uv); };
   f.raw = (key, p, uv, t = 1) => o.bag.face(key, p.map(q => o.frame(...q)), uv, t);
   const bar = (a, b, c, d, out, key = 'trim', t = 1, depth = .035) => f.slab(key, rect(a, b, c, d), out, depth, t, d - b > c - a ? (u, v) => [v, u] : undefined);
-  if (h.kind === 'window') {
+  if (h.shape === 'diamond') {                                   // a dark lozenge set into a panel, no jambs
+    const c = [(u0 + u1) / 2, (v0 + v1) / 2], ring = s => [[c[0], c[1] - H / 2 * s], [c[0] + W / 2 * s, c[1]], [c[0], c[1] + H / 2 * s], [c[0] - W / 2 * s, c[1]]];
+    f.plate('timber', ring(1), .03); f.plate('dark', ring(.84), .034);
+  } else if (h.kind === 'window') {
     reveal('trim', back); f.plate('glass', rect(u0, v0, u1, v1), back + .012, .8 + rnd() * .4);
     const e = .055, m = .024, leaves = W > .62 ? 2 : 1, rows = H > .95 ? 3 : 2;
     bar(u0, v0, u0 + e, v1, -.03); bar(u1 - e, v0, u1, v1, -.03); bar(u0 + e, v0, u1 - e, v0 + e, -.03); bar(u0 + e, v1 - e, u1 - e, v1, -.03);
