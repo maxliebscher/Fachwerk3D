@@ -134,6 +134,19 @@ function opening(f, h, o) {
     reveal('timber', back); const open = h.open ?? 0;
     for (const s of [-1, 1]) leaf(f, h, s, open, o);
   }
+  if (h.shape === 'arch') arch(f, h, o);
+}
+
+/** Rounds the head of an opening: wall fills the upper corners, a dressed surround frames the whole. */
+function arch(f, h, o) {
+  const { u0, u1, v0, v1 } = h, r = (u1 - u0) / 2, c = (u0 + u1) / 2, spring = Math.max(v0, v1 - r), rise = v1 - spring, n = o.detail === 'far' ? 6 : 12, w = .13, out = .022, tint = 1.3;
+  const at = (i, d = 0) => { const a = Math.PI * (1 - i / n); return [c + Math.cos(a) * (r + d), spring + Math.sin(a) * (rise + d)]; };
+  for (let i = 0; i < n; i++) {
+    const p = at(i), q = at(i + 1), a = at(i, w), b = at(i + 1, w);
+    f.plate(o.fill, [p, q, [q[0], v1], [p[0], v1]], 0); f.plate(o.fill, [p, q, b, a], out, tint * (i % 2 ? 1 : .92));
+    f.raw(o.fill, [[...q, out], [...p, out], [...p, -.1], [...q, -.1]], [[0, 0], [.1, 0], [.1, .1], [0, .1]], .7);
+  }
+  for (const [a, b] of [[u0 - w, u0], [u1, u1 + w]]) f.plate(o.fill, rect(a, v0, b, spring), out, tint);
 }
 
 function createReveal([a, b, c, d], back) {

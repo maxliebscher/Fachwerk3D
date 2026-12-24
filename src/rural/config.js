@@ -50,6 +50,7 @@ export function planFarm(input) {
   p.openings = c.openings.map((o, i) => {
     const q = { side: 'front', storey: 0, at: 0, width: .8, height: 1.1, sill: .95, kind: 'window', ...o }, name = `openings[${i}]`; pick(q.side, SIDES, `${name}.side`); pick(q.kind, OPENINGS, `${name}.kind`);
     for (const k of ['at', 'width', 'height', 'sill']) if (!Number.isFinite(q[k])) throw new TypeError(`${name}.${k} must be a finite number.`);
+    if (q.shape !== undefined) pick(q.shape, ['diamond', 'arch'], `${name}.shape`);
     const gable = q.storey === 'gable'; if (!gable && !p.storeys[q.storey]) throw new RangeError(`${name}.storey does not exist.`);
     if (gable && (q.side === 'front' || q.side === 'back')) throw new RangeError(`${name} needs a gable side.`);
     const span = spanOf(q.side) / 2 + (gable ? grow : p.storeys[q.storey].grow), edge = Math.abs(q.at) + q.width / 2, room = gable ? (half - edge) * tan : p.storeys[q.storey].height;
@@ -58,7 +59,7 @@ export function planFarm(input) {
   });
   p.openings.forEach((a, i) => p.openings.forEach((b, j) => { if (j > i && a.side === b.side && a.storey === b.storey && Math.abs(a.at - b.at) < (a.width + b.width) / 2 && a.sill < b.sill + b.height && b.sill < a.sill + a.height) throw new RangeError(`openings[${i}] and openings[${j}] overlap.`); }));
   p.canopies = c.canopies.map((o, i) => { const q = { side: 'front', at: 0, width: 3, depth: 1.1, y: 3, ...o }; pick(q.side, SIDES, `canopies[${i}].side`); if (!(q.width > .3 && q.depth > .2 && q.depth <= 3 && q.y > 1.5) || Math.abs(q.at) + q.width / 2 > spanOf(q.side) / 2 + .6) throw new RangeError(`canopies[${i}] does not fit its wall.`); return q; });
-  p.turret = c.turret && { at: 0, size: 1.7, height: 2.2, spire: 3.6, shape: 'square', material: 'slate', ...c.turret };
+  p.turret = c.turret && { at: 0, size: 1.7, height: 2.2, spire: 3.6, shape: 'square', material: 'slate', cross: true, ...c.turret };
   if (p.turret) { const t = p.turret; pick(t.material, ['slate', 'boards', 'plaster'], 'turret.material'); pick(t.shape, ['square', 'octagon'], 'turret.shape'); if (!(t.size >= 1 && t.size <= 3.5 && t.height >= 1 && t.height <= 5 && t.spire >= 1 && t.spire <= 9) || Math.abs(t.at) + t.size / 2 > p.length / 2) throw new RangeError('turret does not fit on the ridge.'); }
   p.eavesHeight = p.plinth + p.storeys.reduce((s, q) => s + q.height, 0); p.ridgeHeight = p.eavesHeight + .16 + half * tan;
   let y = p.plinth;

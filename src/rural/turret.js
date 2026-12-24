@@ -1,5 +1,5 @@
 // Ridge turret: a clad shaft with sound openings, square with an eight-sided spire or octagonal with a flared cone.
-/** o: { at, size, height, spire, shape, material, base } `base` is the ridge height. */
+/** o: { at, size, height, spire, shape, material, cross, base } `base` is the ridge height, `cross: false` ends in a plain ball and spike. */
 export function buildTurret(bag, o, rnd) {
   if (o.shape === 'octagon') return octagon(bag, o, rnd);
   const { at, size, height, spire, material: clad, base } = o, h = size / 2, foot = base - h * o.slope - .45, top = base + height, sill = base + height * .34, head = base + height * .86, half = Math.min(.26, h * .5);
@@ -26,7 +26,7 @@ export function buildTurret(bag, o, rnd) {
     const j = (i + 1) % 8; bag.face('slate', [square[i], square[j], low[j], low[i]], [[0, 0], [e * 2, 0], [e * 1.6, spire * .2], [e * .4, spire * .2]], .85 + rnd() * .12);
     for (let k = 0; k < rows; k++) { const m = (p, t) => [at + (p[0] - at) * (1 - t), p[1] + (tip - p[1]) * t, p[2] * (1 - t)], a = k / rows, b = (k + 1) / rows; bag.face('slate', [m(low[i], a), m(low[j], a), m(low[j], b), m(low[i], b)], [[0, a * spire], [r8 * .8 * (1 - a), a * spire], [r8 * .8 * (1 - b), b * spire], [0, b * spire]], .85 + rnd() * .2); }
   }
-  return finial(bag, at, tip);
+  return finial(bag, at, tip, o.cross !== false);
 }
 
 function octagon(bag, o, rnd) {
@@ -44,13 +44,14 @@ function octagon(bag, o, rnd) {
   const n = 16, rows = 12, tip = top + spire, radius = t => (r + .28) * (1 - t) * (.52 + .48 * (1 - t) ** 2.2) + .03 * t, at2 = (i, t) => { const a = i * 2 * Math.PI / n; return [at + Math.sin(a) * radius(t), top - .06 + (spire + .06) * t, Math.cos(a) * radius(t)]; };
   for (let k = 0; k < rows; k++) for (let i = 0; i < n; i++) { const a = k / rows, b = (k + 1) / rows, u = .4; bag.face('slate', [at2(i, a), at2(i + 1, a), at2(i + 1, b), at2(i, b)], [[i * u, a * spire], [(i + 1) * u, a * spire], [(i + 1) * u, b * spire], [i * u, b * spire]], .9 + rnd() * .16); }
   bag.face('boards', Array.from({ length: n }, (_, i) => at2(n - i, 0)), Array.from({ length: n }, (_, i) => [Math.cos(i), Math.sin(i)]), .5);
-  return finial(bag, at, tip);
+  return finial(bag, at, tip, o.cross !== false);
 }
 
-function finial(bag, at, tip) {
-  bag.box('metal', [at - .025, tip - .15, -.025], [at + .025, tip + 1.15, .025]);
+function finial(bag, at, tip, cross) {
+  const top = tip + (cross ? 1.15 : .55);
+  bag.box('metal', [at - .025, tip - .15, -.025], [at + .025, top, .025]);
   const b = .13, oct = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
   for (let k = 0; k < 4; k++) { const y0 = -Math.cos(k * Math.PI / 4) * b, y1 = -Math.cos((k + 1) * Math.PI / 4) * b, r0 = Math.sin(k * Math.PI / 4) * b, r1 = Math.sin((k + 1) * Math.PI / 4) * b; for (let i = 0; i < 8; i++) { const p = oct[i], q = oct[(i + 1) % 8]; bag.face('metal', [[at + q[0] * r0, tip + .1 + y0, q[1] * r0], [at + p[0] * r0, tip + .1 + y0, p[1] * r0], [at + p[0] * r1, tip + .1 + y1, p[1] * r1], [at + q[0] * r1, tip + .1 + y1, q[1] * r1]], [[0, 0], [1, 0], [1, 1], [0, 1]], 1.3); } }
-  bag.box('metal', [at - .02, tip + .72, -.3], [at + .02, tip + .77, .3]);
-  return tip + 1.15;
+  if (cross) bag.box('metal', [at - .02, tip + .72, -.3], [at + .02, tip + .77, .3]);
+  return top;
 }
