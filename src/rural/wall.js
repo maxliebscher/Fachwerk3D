@@ -56,7 +56,7 @@ export function buildWall(bag, frame, o) {
     const free = (a, b) => !holes.some(h => h.u1 > a + .05 && h.u0 < b - .05);
     for (let i = 1; i < posts.length; i++) {
       const a = posts[i - 1], b = posts[i], hole = holes.find(h => h.u0 > a - .1 && h.u1 < b + .1);
-      if (hole) { if (hole.v0 > y0 + w + .2) f.beam(a, hole.v0 - w * .4, b, hole.v0 - w * .4, w * .8, shade()); const gap = y1 - w - hole.v1, q = gap < w * 1.3 && !o.gable ? Math.max(gap, .02) : w * .8; f.beam(a, hole.v1 + q / 2, b, hole.v1 + q / 2, q, shade()); }
+      if (hole) { if (hole.v0 > y0 + w + .2) f.beam(a, hole.v0 - w * .4, b, hole.v0 - w * .4, w * .8, shade()); if (hole.parapet === 'cross') { const p = y0 + w, q = hole.v0 - w * .8, k = w * .55; if (q - p > .25) for (const [c, d] of [[p, q], [q, p]]) f.beam(hole.u0 + .02, c, hole.u1 - .02, d, k, shade(), PROUD + .004); } const gap = y1 - w - hole.v1, q = gap < w * 1.3 && !o.gable ? Math.max(gap, .02) : w * .8; f.beam(a, hole.v1 + q / 2, b, hole.v1 + q / 2, q, shade()); }
       else for (const v of levels) f.beam(a, v, b, v, w * .82 * wob(), shade());
     }
     for (const b of braceLines(o.braces, posts, y0 + w, y1 - (o.gable ? 0 : w), free)) f.beam(...b, w * .86 * wob(), shade(), PROUD + .004);

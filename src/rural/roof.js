@@ -47,7 +47,7 @@ export function buildRoof(bag, o) {
     for (let i = 0; i < n; i++) { const a = -X + 2 * X * i / n, b = -X + 2 * X * (i + 1) / n, ya = eaveY + S * Math.sin(o.pitch) + dip(a), yb = eaveY + S * Math.sin(o.pitch) + dip(b), k = .9 + rnd() * .16, run = .24 * cos, drop = .24 * Math.sin(o.pitch);
       bag.face('roof', [[a, ya - drop + .06, up + run], [b, yb - drop + .06, up + run], [b, yb + .06, up - .03], [a, ya + .06, up - .03]], [[a, 0], [b, 0], [b, .2], [a, .2]], k); bag.face('roof', [[a, ya - drop + .02, up + run], [b, yb - drop + .02, up + run], [b, yb - drop + .06, up + run], [a, ya - drop + .06, up + run]], [[a, 0], [b, 0], [b, .04], [a, .04]], k * .7);
       bag.face('timber', [[b, yb - .2, up - .02], [a, ya - .2, up - .02], [a, ya + .06, up - .03], [b, yb + .06, up - .03]], [[b, 0], [a, 0], [a, .26], [b, .26]], .85); }
-    if (bag.full) skeleton(bag, o, { base, ridge, W, L, X, S, cos, hipIn: 0, hipDrop: 0 });
+    if (bag.full) skeleton(bag, o, { base, ridge, W, L, X, S, cos, dip, hipIn: 0, hipDrop: 0 });
     bag.use('frame'); return ridge;
   }
   // ridge tiles
@@ -56,14 +56,14 @@ export function buildRoof(bag, o) {
     const a = -end + 2 * end * i / n, b = -end + 2 * end * (i + 1) / n + .03, ya = ridge + dip(a), yb = ridge + dip(b), k = .9 + rnd() * .16, arc = [[r * 1.15, -.1], [r * .72, .045], [0, .095], [-r * .72, .045], [-r * 1.15, -.1]];
     for (let j = 0; j < 4; j++) { const [z0, y0] = arc[j], [z1, y1] = arc[j + 1]; bag.face('roof', [[a, ya + y0, z0], [b, yb + y0 + .015, z0], [b, yb + y1 + .015, z1], [a, ya + y1, z1]], [[a, j * .1], [b, j * .1], [b, j * .1 + .1], [a, j * .1 + .1]], k * .95); }
   }
-  if (bag.full) skeleton(bag, o, { base, ridge, W, L, X, S, cos, hipIn: hipDrop > .05 ? hipIn : 0, hipDrop });
+  if (bag.full) skeleton(bag, o, { base, ridge, W, L, X, S, cos, dip, hipIn: hipDrop > .05 ? hipIn : 0, hipDrop });
   bag.use('frame');
   return ridge;
 }
 
 /** Rafter pairs with collars, and laths on top, so the roof still reads once its tiles are gone. */
 function skeleton(bag, o, r) {
-  const n = Math.max(2, Math.round(r.L / 1.05)), t = Math.tan(o.pitch), nz = Math.sin(o.pitch), ny = r.cos, half = .065;
+  const n = Math.max(2, Math.round(r.L / 1.05)), t = Math.tan(o.pitch), nz = Math.sin(o.pitch), ny = r.cos, half = .065;          // everything sinks with the sagging tiles above
   const stick = (key, a, b, up, w, h, tint) => {                 // beam between two points; `up` is its depth direction
     const d = b.map((v, i) => v - a[i]), l = Math.hypot(...d), e = d.map(v => v / l), s = [e[1] * up[2] - e[2] * up[1], e[2] * up[0] - e[0] * up[2], e[0] * up[1] - e[1] * up[0]];
     const c = (p, i, j) => p.map((v, k) => v + s[k] * w * i + up[k] * h * j), q = p => [c(p, -1, -1), c(p, 1, -1), c(p, 1, 1), c(p, -1, 1)], A = q(a), B = q(b);
@@ -71,16 +71,16 @@ function skeleton(bag, o, r) {
     bag.face(key, A, [[0, 0], [.1, 0], [.1, .1], [0, .1]], tint); bag.face(key, [...B].reverse(), [[0, 0], [.1, 0], [.1, .1], [0, .1]], tint);
   };
   bag.use('rafters');
-  if (o.pent) for (let i = 0; i <= n; i++) { const x = -r.L / 2 + .12 + (r.L - .24) * i / n; stick('timber', [x, r.base - .19, r.W / 2], [x, r.ridge - .19 - .14 * t, -r.W / 2 + .14], [0, ny, nz], half, .08, .8 + o.rnd() * .2); }
+  if (o.pent) for (let i = 0; i <= n; i++) { const x = -r.L / 2 + .12 + (r.L - .24) * i / n, d = r.dip(x); stick('timber', [x, r.base - .19 + d, r.W / 2], [x, r.ridge - .19 - .14 * t + d, -r.W / 2 + .14], [0, ny, nz], half, .08, .8 + o.rnd() * .2); }
   else for (let i = 0; i <= n; i++) {
-    const x = -r.L / 2 + .12 + (r.L - .24) * i / n, cap = Math.max(0, r.hipIn - (r.L / 2 - Math.abs(x))) / Math.max(.01, r.hipIn) * r.hipDrop, y = r.ridge - cap;
-    for (const s of [-1, 1]) stick('timber', [x, r.base - .19, s * r.W / 2], [x, y - .19, s * (r.ridge - y) / t], [0, ny, s * nz], half, .08, .8 + o.rnd() * .2);
-    const c = r.base + (r.ridge - r.base) * .52; if (y > c + .3) stick('timber', [x, c, -(r.ridge - c) / t + .1], [x, c, (r.ridge - c) / t - .1], [0, 1, 0], half, .08, .85);
+    const x = -r.L / 2 + .12 + (r.L - .24) * i / n, cap = Math.max(0, r.hipIn - (r.L / 2 - Math.abs(x))) / Math.max(.01, r.hipIn) * r.hipDrop, y = r.ridge - cap, d = r.dip(x);
+    for (const s of [-1, 1]) stick('timber', [x, r.base - .19 + d, s * r.W / 2], [x, y - .19 + d, s * (r.ridge - y) / t], [0, ny, s * nz], half, .08, .8 + o.rnd() * .2);
+    const c = r.base + (r.ridge - r.base) * .52; if (y > c + .3) stick('timber', [x, c + d, -(r.ridge - c) / t + .1], [x, c + d, (r.ridge - c) / t - .1], [0, 1, 0], half, .08, .85);
   }
   bag.use('laths');
   for (let s = .1; s < r.S - .1; s += .33) for (const side of o.pent ? [1] : [-1, 1]) {
     const y = o.pent ? r.base - o.eaves * t + s * nz : r.ridge - (r.S - s) * nz, z = o.pent ? r.W / 2 + o.eaves - s * ny : side * (r.S - s) * ny, cut = Math.max(0, y - (r.ridge - r.hipDrop)) / Math.max(.01, r.hipDrop) * r.hipIn, x = r.X - cut - .04;
-    if (x > .2) stick('boards', [-x, y - .1, z], [x, y - .1, z], [0, ny, side * nz], .025, .015, .9 + o.rnd() * .2);
+    if (x > .2) { const tint = .9 + o.rnd() * .2, k = o.sag > .02 ? 4 : 1; for (let i = 0; i < k; i++) { const a = -x + 2 * x * i / k, b = -x + 2 * x * (i + 1) / k; stick('boards', [a, y - .1 + r.dip(a), z], [b, y - .1 + r.dip(b), z], [0, ny, side * nz], .025, .015, tint); } }
   }
 }
 
