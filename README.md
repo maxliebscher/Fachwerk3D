@@ -114,6 +114,8 @@ barn.group.getObjectByName('roof').visible = false;
 
 `floors`, `gables`, `thick`, `sockelH`, `roofOverhang`, `timberPreset`, `plasterColor` and `three.roofTileColor` mean the same as for a town house. Wall styles are `skelett`, `k_streben`, `hessenmann`, `andreaskreuz` and `leer`. Footprint, `bay` and `openings` are in metres: an opening has a `side`, a `storey` (or `'gable'`), a distance `at` from the wall centre, `width`, `height` and `sill`. Values that cannot be drawn cleanly throw a `RangeError`. The ridge runs along X and the front faces +Z.
 
+`gables: [{ shape: 'pult' }]` gives a pent roof with a single slope that falls towards the front, for lean-tos and small stables. A floor takes its own `clad`, such as `{ right: 'boards' }`, to board one side of a single storey. A canopy takes a `pitch`, the fall per metre of depth.
+
 The group holds one named group per part: `roof`, `rafters`, `frame`, `infill`, `openings`, `plinth` and so on. With `fullFrame: true` the hidden rafters, laths and tie beams are built too, so a building can be taken apart step by step. `createFarmGeometry` and `createFarmMaterials` from `fachwerk3d/rural` serve hosts that merge or instance many buildings.
 
 ## Run locally

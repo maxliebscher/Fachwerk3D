@@ -27,21 +27,22 @@ export function createFarmGeometry(input, { detail = 'near' } = {}) {
     buildWall(bag, frame, { bag, frame, len, y0, y1, rnd, bay: p.bay, rails: p.rails, braces: extra.braces, timber: p.timber, detail, fill: s === 'plaster' ? 'infill' : s, clad: s === 'boards' ? 'boards' : s === 'stone' || extra.braces === 'plain' ? 'plain' : 'timber', openings: p.openings.filter(o => o.side === side && o.storey === storey), ...extra });
   };
   p.storeys.forEach((s, i) => {
-    for (const side of SIDES) wall(side, i, y, y + s.height, s.grow, { wall: p.clad?.[side] ?? s.wall, braces: s.braces });
+    for (const side of SIDES) wall(side, i, y, y + s.height, s.grow, { wall: s.clad[side] ?? p.clad?.[side] ?? s.wall, braces: s.braces });
     if (bag.full) joists(bag, L + s.grow, W + s.grow, y + s.height, p.bay);
     if (s.jetty) { const g = s.grow; bag.face('timber', [[-L - g, y, -W - g], [L + g, y, -W - g], [L + g, y, W + g], [-L - g, y, W + g]], [[0, 0], [p.length, 0], [p.length, p.width], [0, p.width]], .6); }
     y += s.height;
   });
-  const hw = W + last, rise = hw * tan, hipY = y + .16 + rise * (1 - p.hip) - .05;
+  const hw = W + last, rise = hw * tan * (p.pent ? 2 : 1), hipY = y + .16 + rise * (1 - p.hip) - .05;
   for (const [side, clad] of [['right', p.gables[0]], ['left', p.gables[1]]]) {
-    const top = p.hip ? hipY : y + rise + .05, lim = [[-tan, 1, y + .05], [tan, 1, y + .05 + 2 * hw * tan]]; if (p.hip) lim.push([0, 1, hipY]);
+    const top = p.hip ? hipY : y + rise + .05, both = [[-tan, 1, y + .05], [tan, 1, y + .05 + 2 * hw * tan]], lim = p.pent ? [both[side === 'right' ? 0 : 1]] : both; if (p.hip) lim.push([0, 1, hipY]);
     wall(side, 'gable', y, top, last, { wall: clad, braces: 'none', gable: true, limits: lim, centrePost: true, rails: Math.max(1, Math.round((top - y) / 1.35) - 1) });
   }
-  buildRoof(bag, { length: p.length + 2 * last, width: 2 * hw, base: y + .16, pitch: p.pitch, eaves: p.eaves, verge: p.verge, hip: p.hip, sag: p.sag, course: .33, lap: .035, detail, rnd });
+  if (p.pent) wall('back', 'gable', y, y + rise + .05, last, { wall: p.clad.back ?? p.gables[0], braces: 'none', gable: true, rails: Math.max(1, Math.round(rise / 1.35) - 1) });   // the high wall below the upper edge
+  buildRoof(bag, { length: p.length + 2 * last, width: 2 * hw, base: y + .16, pitch: p.pitch, eaves: p.eaves, verge: p.verge, hip: p.hip, pent: p.pent, sag: p.sag, course: .33, lap: .035, detail, rnd });
   for (const c of p.canopies) { const long = c.side === 'front' || c.side === 'back'; buildCanopy(bag, frameFor(c.side, L, W), { ...c, u: (long ? L : W) + c.at }, rnd); }
   bag.use('turret'); if (p.turret) buildTurret(bag, { ...p.turret, base: y + .16 + rise - p.sag * .6, slope: tan }, rnd);
   bag.use('chimney');
-  for (const c of p.chimneys) { const z = c.offset ?? 0, r = .27, foot = bag.full ? 0 : y + rise - Math.abs(z) * tan - .8, top = y + .16 + rise + (c.height ?? .9); bag.box('brick', [c.at - r, foot, z - r], [c.at + r, top, z + r], .9); bag.box('brick', [c.at - r - .05, top, z - r - .05], [c.at + r + .05, top + .14, z + r + .05], .8); bag.box('dark', [c.at - r + .1, top + .14, z - r + .1], [c.at + r - .1, top + .145, z + r - .1]); }
+  for (const c of p.chimneys) { const z = c.offset ?? 0, r = .27, foot = bag.full ? 0 : y + (p.pent ? (hw - z) * tan : rise - Math.abs(z) * tan) - .8, top = y + .16 + rise + (c.height ?? .9); bag.box('brick', [c.at - r, foot, z - r], [c.at + r, top, z + r], .9); bag.box('brick', [c.at - r - .05, top, z - r - .05], [c.at + r + .05, top + .14, z + r + .05], .8); bag.box('dark', [c.at - r + .1, top + .14, z - r + .1], [c.at + r - .1, top + .145, z + r - .1]); }
   bag.use('plinth');
   for (const o of p.openings) if (o.kind === 'door' && o.storey === 0 && p.plinth > .12 && o.sill < .05) steps(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width, p.plinth);
   for (const o of p.openings) if (o.kind === 'gate' && o.storey === 0 && p.plinth > .05) ramp(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width / 2 + .3, p.plinth);
