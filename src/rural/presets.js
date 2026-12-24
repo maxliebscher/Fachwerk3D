@@ -11,5 +11,14 @@ export const ruralPresets = {
       ...row('right', 0, [-2.4, 0, 2.4], { shutters: true }), ...row('right', 1, [-2.4, 0, 2.4]), ...row('right', 'gable', [-.95, .95], { width: .62, height: .85, sill: 1.05 }),
       ...row('left', 0, [-2, 1.5]), ...row('left', 1, [-2, 1.5]), ...row('back', 0, [-3.8, 3.6]), ...row('back', 1, [-3.8, 0, 3.6])
     ]
+  },
+  barn: {
+    ...base, length: 14, width: 9, pitch: 48, bay: 1.75, rails: 2, timber: .22, braces: 'long', plinth: .35, eaves: .55, sag: .14,
+    storeys: [{ height: 4.1 }], gables: { right: 'boards' },
+    openings: [
+      { kind: 'gate', at: -.8, width: 3.5, height: 3.5, sill: 0, open: .55 }, { kind: 'door', at: 4.2, width: 1.05, height: 1.95, sill: 0, plain: true },
+      { kind: 'hatch', at: -4.8, width: .9, height: .9, sill: 2.6 }, { kind: 'gate', side: 'back', at: .8, width: 3.5, height: 3.5, sill: 0 },
+      { kind: 'hatch', side: 'right', storey: 'gable', width: 1, height: 1.2, sill: .9 }, { kind: 'hatch', side: 'left', storey: 'gable', width: 1, height: 1.2, sill: 1.1 }
+    ]
   }
 };
