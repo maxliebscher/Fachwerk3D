@@ -4,6 +4,7 @@ import { Box3, Group, Mesh } from 'three';
 import { createBag, random } from './bag.js';
 import { buildWall } from './wall.js';
 import { buildRoof } from './roof.js';
+import { buildTurret } from './turret.js';
 import { createRuralMaterials } from './finish.js';
 import { ruralPresets } from './presets.js';
 
@@ -35,6 +36,10 @@ export function planRural(kind, options = {}) {
     return q;
   });
   p.openings.forEach((a, i) => p.openings.forEach((b, j) => { if (j > i && a.side === b.side && a.storey === b.storey && Math.abs(a.at - b.at) < (a.width + b.width) / 2 && a.sill < b.sill + b.height && b.sill < a.sill + a.height) throw new RangeError(`openings[${i}] and openings[${j}] overlap.`); }));
+  if (p.turret) {
+    p.turret = { at: 0, size: 1.7, height: 2.2, spire: 3.6, clad: 'slate', ...p.turret }; const t = p.turret; pick(t.clad, ['slate', 'boards'], 'turret.clad');
+    if (!(t.size >= 1 && t.size <= 3.5 && t.height >= 1 && t.height <= 5 && t.spire >= 1 && t.spire <= 9) || Math.abs(t.at) + t.size / 2 > p.length / 2) throw new RangeError('turret does not fit on the ridge.');
+  }
   p.eavesHeight = p.plinth + p.storeys.reduce((s, q) => s + q.height, 0); p.ridgeHeight = p.eavesHeight + .16 + halfTop * tan;
   return p;
 }
@@ -61,6 +66,7 @@ export function createRuralGeometry(kind, options) {
     wall(side, 'gable', y, top, last, { wall: clad ?? 'timber', braces: 'none', gable: true, limits: lim, centrePost: true, rails: Math.max(1, Math.round((top - y) / 1.35) - 1) });
   }
   buildRoof(bag, { length: p.length + 2 * last, width: 2 * hw, base: y + .16, pitch: p.pitch * Math.PI / 180, eaves: p.eaves, verge: p.verge, hip: p.hip, sag: p.sag, course: .33, lap: .035, detail: p.detail, rnd });
+  if (p.turret) buildTurret(bag, { ...p.turret, base: y + .16 + rise - p.sag * .6, slope: tan }, rnd);
   for (const c of p.chimneys) { const z = c.offset ?? 0, r = .27, foot = y + rise - Math.abs(z) * tan - .8, top = y + .16 + rise + (c.height ?? .9); bag.box('brick', [c.at - r, foot, z - r], [c.at + r, top, z + r], .9); bag.box('brick', [c.at - r - .05, top, z - r - .05], [c.at + r + .05, top + .14, z + r + .05], .8); bag.box('dark', [c.at - r + .1, top + .14, z - r + .1], [c.at + r - .1, top + .145, z + r - .1]); }
   for (const o of p.openings) if (o.kind === 'door' && o.storey === 0 && p.plinth > .12 && o.sill < .05) steps(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width, p.plinth);
   for (const o of p.openings) if (o.kind === 'gate' && o.storey === 0 && p.plinth > .05) ramp(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width / 2 + .3, p.plinth);

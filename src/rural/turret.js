@@ -1,0 +1,32 @@
+// Ridge turret: a clad square shaft with sound openings and an eight-sided spire.
+/** o: { at, size, height, spire, clad: 'slate' | 'boards', base } `base` is the ridge height. */
+export function buildTurret(bag, o, rnd) {
+  const { at, size, height, spire, clad, base } = o, h = size / 2, foot = base - h * o.slope - .45, top = base + height, sill = base + height * .34, head = base + height * .86, half = Math.min(.26, h * .5);
+  const sides = [(u, v, d) => [at + u, v, h + d], (u, v, d) => [at + h + d, v, -u], (u, v, d) => [at - u, v, -h - d], (u, v, d) => [at - h - d, v, u]];
+  const quad = (f, key, u0, v0, u1, v1, d, tint) => bag.face(key, [f(u0, v0, d), f(u1, v0, d), f(u1, v1, d), f(u0, v1, d)], [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], tint);
+  for (const f of sides) {
+    for (const [a, b, c, d] of [[-h, foot, h, sill], [-h, sill, -half, head], [half, sill, h, head], [-h, head, h, top]]) {
+      if (clad === 'boards') { const n = Math.max(1, Math.round((c - a) / .19)); for (let i = 0; i < n; i++) bag.face('boards', [f(a + (c - a) * i / n, b, 0), f(a + (c - a) * (i + 1) / n, b, 0), f(a + (c - a) * (i + 1) / n, d, 0), f(a + (c - a) * i / n, d, 0)], [[b, a + i], [b, a + i + .2], [d, a + i + .2], [d, a + i]], .75 + rnd() * .3); }
+      else for (let v = b; v < d - .01; v += .22) quad(f, 'slate', a, v, c, Math.min(d, v + .22), 0, .86 + rnd() * .2);
+    }
+    quad(f, 'dark', -half - .14, sill - .14, half + .14, head + .14, -.13, 1); for (const k of [-1, 1]) quad(f, clad === 'boards' ? 'timber' : 'slate', k * h - .05, foot, k * h + .05, top, .02, .8);
+    for (let v = sill + .05; v < head - .06; v += .16) bag.face('boards', [f(-half, v, .01), f(half, v, .01), f(half, v + .15, -.12), f(-half, v + .15, -.12)], [[0, 0], [0, 1], [.15, 1], [.15, 0]], .8);
+    for (const u of [-half, half]) quad(f, 'timber', u - .05, sill - .05, u + .05, head + .05, .025, .9);
+    quad(f, 'timber', -half - .05, sill - .1, half + .05, sill, .035, .9);
+  }
+  // square eaves turning into an octagon, then the spire
+  const e = h + .2, r8 = e * .74, ring = (r, y) => Array.from({ length: 8 }, (_, i) => { const a = (i + .5) * Math.PI / 4; return [at + Math.sin(a) * r / Math.cos(Math.PI / 8), y, Math.cos(a) * r / Math.cos(Math.PI / 8)]; });
+  const corner = i => (Math.floor(i / 2) * 2 + 1) * Math.PI / 4, square = Array.from({ length: 8 }, (_, i) => { return [at + Math.sign(Math.sin(corner(i))) * e, top - .1, Math.sign(Math.cos(corner(i))) * e]; });
+  const low = ring(r8, top + spire * .2), tip = top + spire;
+  bag.face('boards', [square[6], square[4], square[2], square[0]], [[0, 0], [2, 0], [2, 2], [0, 2]], .5);
+  const rows = 14;
+  for (let i = 0; i < 8; i++) {
+    const j = (i + 1) % 8; bag.face('slate', [square[i], square[j], low[j], low[i]], [[0, 0], [e * 2, 0], [e * 1.6, spire * .2], [e * .4, spire * .2]], .85 + rnd() * .12);
+    for (let k = 0; k < rows; k++) { const m = (p, t) => [at + (p[0] - at) * (1 - t), p[1] + (tip - p[1]) * t, p[2] * (1 - t)], a = k / rows, b = (k + 1) / rows; bag.face('slate', [m(low[i], a), m(low[j], a), m(low[j], b), m(low[i], b)], [[0, a * spire], [r8 * .8 * (1 - a), a * spire], [r8 * .8 * (1 - b), b * spire], [0, b * spire]], .85 + rnd() * .2); }
+  }
+  bag.box('metal', [at - .025, tip - .15, -.025], [at + .025, tip + 1.15, .025]);
+  const b = .13, oct = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 4), Math.sin(i * Math.PI / 4)]);
+  for (let k = 0; k < 4; k++) { const y0 = -Math.cos(k * Math.PI / 4) * b, y1 = -Math.cos((k + 1) * Math.PI / 4) * b, r0 = Math.sin(k * Math.PI / 4) * b, r1 = Math.sin((k + 1) * Math.PI / 4) * b; for (let i = 0; i < 8; i++) { const p = oct[i], q = oct[(i + 1) % 8]; bag.face('metal', [[at + q[0] * r0, tip + .1 + y0, q[1] * r0], [at + p[0] * r0, tip + .1 + y0, p[1] * r0], [at + p[0] * r1, tip + .1 + y1, p[1] * r1], [at + q[0] * r1, tip + .1 + y1, q[1] * r1]], [[0, 0], [1, 0], [1, 1], [0, 1]], 1.3); } }
+  bag.box('metal', [at - .02, tip + .72, -.3], [at + .02, tip + .77, .3]);
+  return tip + 1.15;
+}
