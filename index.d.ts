@@ -140,7 +140,7 @@ export interface FarmConfig {
   gables: { shape: 'sattel' | 'krueppel' | 'pult'; mat: FarmWall; pitch: Numeric }[];
   clad: { [side in FarmSide]?: FarmWall };
   openings: { side?: FarmSide; storey?: number | 'gable'; at?: number; width?: number; height?: number; sill?: number;
-    kind?: 'window' | 'door' | 'gate' | 'hatch'; shape?: 'diamond' | 'arch'; shutters?: boolean; light?: boolean; plain?: boolean; open?: number }[];
+    kind?: 'window' | 'door' | 'gate' | 'hatch'; shape?: 'diamond' | 'arch'; parapet?: 'cross'; shutters?: boolean; light?: boolean; plain?: boolean; open?: number }[];
   canopies: { side?: FarmSide; at?: number; width?: number; depth?: number; y?: number; pitch?: number }[];
   chimneys: { at: number; offset?: number; height?: number }[];
   turret: { at?: number; size?: number; height?: number; spire?: number; shape?: 'square' | 'octagon'; material?: 'slate' | 'boards' | 'plaster'; cross?: boolean } | null;

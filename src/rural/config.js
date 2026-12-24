@@ -52,6 +52,7 @@ export function planFarm(input) {
     const q = { side: 'front', storey: 0, at: 0, width: .8, height: 1.1, sill: .95, kind: 'window', ...o }, name = `openings[${i}]`; pick(q.side, SIDES, `${name}.side`); pick(q.kind, OPENINGS, `${name}.kind`);
     for (const k of ['at', 'width', 'height', 'sill']) if (!Number.isFinite(q[k])) throw new TypeError(`${name}.${k} must be a finite number.`);
     if (q.shape !== undefined) pick(q.shape, ['diamond', 'arch'], `${name}.shape`);
+    if (q.parapet !== undefined) pick(q.parapet, ['cross'], `${name}.parapet`);
     const gable = q.storey === 'gable'; if (!gable && !p.storeys[q.storey]) throw new RangeError(`${name}.storey does not exist.`);
     if (gable && (q.side === 'front' || q.side === 'back')) throw new RangeError(`${name} needs a gable side.`);
     const span = spanOf(q.side) / 2 + (gable ? grow : p.storeys[q.storey].grow), edge = Math.abs(q.at) + q.width / 2, room = gable ? (p.pent ? half + (q.side === 'right' ? q.at : -q.at) - q.width / 2 : half - edge) * tan : p.storeys[q.storey].height;

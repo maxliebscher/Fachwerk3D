@@ -37,6 +37,17 @@ test('arched openings and a turret without a cross', () => {
   const turret = { size: 1.8, height: 2, spire: 3 }; assert.ok(count(make({ turret: { ...turret, cross: false } })) < count(make({ turret })));
 });
 
+test('rafters sink with a sagging roof', () => {
+  const top = sag => { const q = createFarmGeometry({ kind: 'barn', sag, fullFrame: true }).geometries.rafters.timber.attributes.position; let mid = -Infinity, end = -Infinity; for (let i = 0; i < q.count; i++) { const x = Math.abs(q.getX(i)); if (x < 1.2) mid = Math.max(mid, q.getY(i)); if (x > 6) end = Math.max(end, q.getY(i)); } return end - mid; };
+  assert.ok(top(.2) - top(0) > .12);
+});
+
+test('a cross fills the panel below a window', () => {
+  const make = more => createFarmGeometry({ kind: 'church', openings: [{ kind: 'window', at: 0, width: .9, height: 1.4, sill: 1.2, ...more }] }).geometries.frame.timber;
+  assert.ok(make({ parapet: 'cross' }).index.count > make().index.count); assert.ok(make({ parapet: 'cross' }).attributes.position.array.every(Number.isFinite));
+  assert.throws(() => planHouse({ kind: 'church', openings: [{ kind: 'window', at: 0, parapet: 'star' }] }), RangeError);
+});
+
 test('a pent roof falls to the front and closes over the high wall', () => {
   const { plan, geometries } = createFarmGeometry({ kind: 'shed', width: 2.6, fullFrame: true, gables: [{ shape: 'pult', pitch: '1' }], openings: [], floors: [{ height: '2.2', clad: { right: 'boards' } }] }), p = plan.farm, q = geometries.roof.roof.attributes.position;
   let front = Infinity, back = -Infinity, deep = Infinity; for (let i = 0; i < q.count; i++) { if (q.getZ(i) > 1.4) front = Math.min(front, q.getY(i)); if (q.getZ(i) < -1.3) back = Math.max(back, q.getY(i)); deep = Math.min(deep, q.getZ(i)); }
