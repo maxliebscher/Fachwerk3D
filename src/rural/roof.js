@@ -22,11 +22,11 @@ function tilePlane(bag, poly, place, o) {
 /** o: { length, width, base, pitch, eaves, verge, hip, sag, course, lap, detail, rnd } ridge along x. Returns ridge height. */
 export function buildRoof(bag, o) {
   bag.use('roof');
-  const { length: L, width: W, base, eaves: E, verge: V, rnd } = o, t = Math.tan(o.pitch), cos = Math.cos(o.pitch), rise = W / 2 * t, ridge = base + rise;
-  const X = L / 2 + V, S = (W / 2 + E) / cos, eaveY = base - E * t, dip = x => -o.sag * Math.cos(Math.min(1, Math.abs(x) / X) * Math.PI / 2) ** 2;
+  const { length: L, width: W, base, eaves: E, verge: V, rnd } = o, t = Math.tan(o.pitch), cos = Math.cos(o.pitch), rise = W / 2 * t * (o.pent ? 2 : 1), ridge = base + rise;
+  const X = L / 2 + V, S = (o.pent ? W + E + V : W / 2 + E) / cos, eaveY = base - E * t, dip = x => -o.sag * Math.cos(Math.min(1, Math.abs(x) / X) * Math.PI / 2) ** 2;
   const hipDrop = rise * o.hip, hipT = Math.tan(Math.min(1.1, o.pitch * 1.08)), hipIn = hipDrop / hipT, sHip = (hipDrop > 0 ? (ridge - hipDrop - eaveY) / Math.sin(o.pitch) : S);
   const main = hipDrop > .05 ? [[-X, 0], [X, 0], [X, sHip], [X - hipIn - V * .4, S], [-X + hipIn + V * .4, S], [-X, sHip]] : [[-X, 0], [X, 0], [X, S], [-X, S]];
-  for (const side of [1, -1]) {
+  for (const side of o.pent ? [1] : [1, -1]) {
     const place = (a, s, l) => { const x = a * side, h = s * Math.sin(o.pitch) + l * cos; return [x, eaveY + h + dip(x), side * (W / 2 + E - s * cos + l * Math.sin(o.pitch))]; };
     tilePlane(bag, main, place, o);
     // fascia, verge boards and rafter feet
@@ -41,6 +41,14 @@ export function buildRoof(bag, o) {
     const y0 = eaveY + sHip * Math.sin(o.pitch), z0 = W / 2 + E - sHip * cos, run = X - end, sl = Math.hypot(run, ridge - y0);
     const place = (a, s, l) => [side * (X - s / sl * run + l * (ridge - y0) / sl), y0 + s / sl * (ridge - y0) + l * run / sl + dip(X - s / sl * run), -side * a];
     tilePlane(bag, [[-z0, 0], [z0, 0], [0, sl]], place, o);
+  }
+  if (o.pent) {                                                  // upper edge: a board and one course of capping tiles
+    const n = o.detail === 'far' ? 4 : Math.max(1, Math.round(2 * X / .38)), up = -(W / 2 + V);
+    for (let i = 0; i < n; i++) { const a = -X + 2 * X * i / n, b = -X + 2 * X * (i + 1) / n, ya = eaveY + S * Math.sin(o.pitch) + dip(a), yb = eaveY + S * Math.sin(o.pitch) + dip(b), k = .9 + rnd() * .16, run = .24 * cos, drop = .24 * Math.sin(o.pitch);
+      bag.face('roof', [[a, ya - drop + .06, up + run], [b, yb - drop + .06, up + run], [b, yb + .06, up - .03], [a, ya + .06, up - .03]], [[a, 0], [b, 0], [b, .2], [a, .2]], k); bag.face('roof', [[a, ya - drop + .02, up + run], [b, yb - drop + .02, up + run], [b, yb - drop + .06, up + run], [a, ya - drop + .06, up + run]], [[a, 0], [b, 0], [b, .04], [a, .04]], k * .7);
+      bag.face('timber', [[b, yb - .2, up - .02], [a, ya - .2, up - .02], [a, ya + .06, up - .03], [b, yb + .06, up - .03]], [[b, 0], [a, 0], [a, .26], [b, .26]], .85); }
+    if (bag.full) skeleton(bag, o, { base, ridge, W, L, X, S, cos, hipIn: 0, hipDrop: 0 });
+    bag.use('frame'); return ridge;
   }
   // ridge tiles
   const n = Math.max(1, Math.round(2 * end / (o.detail === 'far' ? 3 : .38))), r = .12;
@@ -63,21 +71,22 @@ function skeleton(bag, o, r) {
     bag.face(key, A, [[0, 0], [.1, 0], [.1, .1], [0, .1]], tint); bag.face(key, [...B].reverse(), [[0, 0], [.1, 0], [.1, .1], [0, .1]], tint);
   };
   bag.use('rafters');
-  for (let i = 0; i <= n; i++) {
+  if (o.pent) for (let i = 0; i <= n; i++) { const x = -r.L / 2 + .12 + (r.L - .24) * i / n; stick('timber', [x, r.base - .19, r.W / 2], [x, r.ridge - .19 - .14 * t, -r.W / 2 + .14], [0, ny, nz], half, .08, .8 + o.rnd() * .2); }
+  else for (let i = 0; i <= n; i++) {
     const x = -r.L / 2 + .12 + (r.L - .24) * i / n, cap = Math.max(0, r.hipIn - (r.L / 2 - Math.abs(x))) / Math.max(.01, r.hipIn) * r.hipDrop, y = r.ridge - cap;
     for (const s of [-1, 1]) stick('timber', [x, r.base - .19, s * r.W / 2], [x, y - .19, s * (r.ridge - y) / t], [0, ny, s * nz], half, .08, .8 + o.rnd() * .2);
     const c = r.base + (r.ridge - r.base) * .52; if (y > c + .3) stick('timber', [x, c, -(r.ridge - c) / t + .1], [x, c, (r.ridge - c) / t - .1], [0, 1, 0], half, .08, .85);
   }
   bag.use('laths');
-  for (let s = .1; s < r.S - .1; s += .33) for (const side of [-1, 1]) {
-    const y = r.ridge - (r.S - s) * nz, z = side * (r.S - s) * ny, cut = Math.max(0, y - (r.ridge - r.hipDrop)) / Math.max(.01, r.hipDrop) * r.hipIn, x = r.X - cut - .04;
+  for (let s = .1; s < r.S - .1; s += .33) for (const side of o.pent ? [1] : [-1, 1]) {
+    const y = o.pent ? r.base - o.eaves * t + s * nz : r.ridge - (r.S - s) * nz, z = o.pent ? r.W / 2 + o.eaves - s * ny : side * (r.S - s) * ny, cut = Math.max(0, y - (r.ridge - r.hipDrop)) / Math.max(.01, r.hipDrop) * r.hipIn, x = r.X - cut - .04;
     if (x > .2) stick('boards', [-x, y - .1, z], [x, y - .1, z], [0, ny, side * nz], .025, .015, .9 + o.rnd() * .2);
   }
 }
 
 /** Small pent roof over a gate or door. `at` maps (u, v, out) to local space. */
 export function buildCanopy(bag, at, o, rnd) {
-  const before = bag.use('roof'), n = Math.max(2, Math.round(o.depth * 1.15 / .33)), drop = o.depth * .62, p = (u, t, l = 0) => at(o.u + u, o.y - drop * t + l, .02 + o.depth * t), h = o.width / 2;
+  const before = bag.use('roof'), n = Math.max(2, Math.round(o.depth * (o.pitch > .7 ? Math.hypot(1, o.pitch) : 1.15) / .33)), drop = o.depth * (o.pitch ?? .62), p = (u, t, l = 0) => at(o.u + u, o.y - drop * t + l, .02 + o.depth * t), h = o.width / 2;
   for (let i = 0; i < n; i++) { const a = i / n, b = (i + 1) / n; bag.face('roof', [p(-h, b, .05), p(h, b, .05), p(h, a, .015), p(-h, a, .015)], [[-h, 1 - b], [h, 1 - b], [h, 1 - a], [-h, 1 - a]], .9 + rnd() * .14); bag.face('roof', [p(-h, b, 0), p(h, b, 0), p(h, b, .05), p(-h, b, .05)], [[-h, 0], [h, 0], [h, .05], [-h, .05]], .7); }
   bag.face('boards', [p(-h, 0, -.05), p(h, 0, -.05), p(h, 1, -.05), p(-h, 1, -.05)], [[0, 0], [0, o.width], [1, o.width], [1, 0]], .55);
   for (const s of [-1, 1]) { const q = [p(s * h, 0, -.07), p(s * h, 1, -.07), p(s * h, 1, .06), p(s * h, 0, .06)], uv = [[0, 0], [1, 0], [1, .13], [0, .13]]; bag.face('timber', s < 0 ? q : [...q].reverse(), s < 0 ? uv : [...uv].reverse(), .85); }

@@ -37,6 +37,14 @@ test('arched openings and a turret without a cross', () => {
   const turret = { size: 1.8, height: 2, spire: 3 }; assert.ok(count(make({ turret: { ...turret, cross: false } })) < count(make({ turret })));
 });
 
+test('a pent roof falls to the front and closes over the high wall', () => {
+  const { plan, geometries } = createFarmGeometry({ kind: 'shed', width: 2.6, fullFrame: true, gables: [{ shape: 'pult', pitch: '1' }], openings: [], floors: [{ height: '2.2', clad: { right: 'boards' } }] }), p = plan.farm, q = geometries.roof.roof.attributes.position;
+  let front = Infinity, back = -Infinity, deep = Infinity; for (let i = 0; i < q.count; i++) { if (q.getZ(i) > 1.4) front = Math.min(front, q.getY(i)); if (q.getZ(i) < -1.3) back = Math.max(back, q.getY(i)); deep = Math.min(deep, q.getZ(i)); }
+  assert.ok(front < p.eavesHeight + .1 && back > p.ridgeHeight - .1 && deep < -p.width / 2); assert.ok(geometries.laths.boards.index.count && geometries.infill.boards);
+  each(geometries, (part, key, g) => assert.ok(g.attributes.position.array.every(Number.isFinite), `${part}/${key}`));
+  assert.throws(() => planHouse({ kind: 'church', gables: [{ shape: 'pult' }] }), RangeError);
+});
+
 test('openings must fit their wall and presets stay untouched', () => {
   const plan = more => planHouse({ kind: 'farmhouse', ...more });
   assert.throws(() => plan({ openings: [{ kind: 'window', at: 9 }] }), /does not fit/);

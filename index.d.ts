@@ -135,13 +135,13 @@ export interface FarmConfig {
   hip: Numeric;
   sag: Numeric;
   fullFrame: boolean;
-  floors: { style: 'skelett' | 'k_streben' | 'hessenmann' | 'andreaskreuz' | 'leer'; material: FarmWall; height: Numeric; overhang: Numeric }[];
+  floors: { style: 'skelett' | 'k_streben' | 'hessenmann' | 'andreaskreuz' | 'leer'; material: FarmWall; height: Numeric; overhang: Numeric; clad?: { [side in FarmSide]?: FarmWall } }[];
   /** Right gable first. The pitch of the first entry is used for the roof. */
-  gables: { shape: 'sattel' | 'krueppel'; mat: FarmWall; pitch: Numeric }[];
+  gables: { shape: 'sattel' | 'krueppel' | 'pult'; mat: FarmWall; pitch: Numeric }[];
   clad: { [side in FarmSide]?: FarmWall };
   openings: { side?: FarmSide; storey?: number | 'gable'; at?: number; width?: number; height?: number; sill?: number;
     kind?: 'window' | 'door' | 'gate' | 'hatch'; shape?: 'diamond' | 'arch'; shutters?: boolean; light?: boolean; plain?: boolean; open?: number }[];
-  canopies: { side?: FarmSide; at?: number; width?: number; depth?: number; y?: number }[];
+  canopies: { side?: FarmSide; at?: number; width?: number; depth?: number; y?: number; pitch?: number }[];
   chimneys: { at: number; offset?: number; height?: number }[];
   turret: { at?: number; size?: number; height?: number; spire?: number; shape?: 'square' | 'octagon'; material?: 'slate' | 'boards' | 'plaster'; cross?: boolean } | null;
   timberPreset: string;

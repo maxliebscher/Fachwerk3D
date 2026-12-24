@@ -99,6 +99,7 @@ function boards(f, holes, o) {
     let runs = [[y0 - .04 - rnd() * .05, y1]];
     for (const h of holes) if (h.u1 > a && h.u0 < b) runs = runs.flatMap(([p, q]) => [[p, Math.min(q, h.v0)], [Math.max(p, h.v1), q]].filter(r => r[1] - r[0] > .03));
     for (const [p, q] of runs) f.slab('boards', rect(a, p, b, q), out, .03, t, (x, y) => [y + k, x + k]);
+    for (const h of holes) if (h.u1 > a && h.u0 < b) for (const [p, q] of [[a, h.u0], [h.u1, b]]) if (q - p > .004) f.slab('boards', rect(p, h.v0, q, h.v1), out, .03, t, (x, y) => [y + k, x + k]);   // what is left of a board beside an opening
     u += w;
   }
 }
