@@ -47,7 +47,8 @@ export function buildWall(bag, frame, o) {
     posts.sort((a, b) => a - b);
     const levels = []; for (let i = 1; i <= o.rails; i++) levels.push(y0 + (y1 - y0) * i / (o.rails + 1));
     infill(f, holes, posts, [y0, ...levels, y1], o, () => .95 + rnd() * .08);
-    f.beam(0, y0 + w / 2, len, y0 + w / 2, w, shade()); if (!o.gable) f.beam(0, y1 - w / 2, len, y1 - w / 2, w, shade());
+    let from = 0; for (const h of holes.filter(h => h.v0 < y0 + .05).sort((a, b) => a.u0 - b.u0)) { f.beam(from, y0 + w / 2, h.u0, y0 + w / 2, w, shade()); from = h.u1; } f.beam(from, y0 + w / 2, len, y0 + w / 2, w, shade());
+    if (!o.gable) f.beam(0, y1 - w / 2, len, y1 - w / 2, w, shade());
     const jamb = u => o.gable && holes.find(h => Math.abs(u - h.u0 + w / 2) < .01 || Math.abs(u - h.u1 - w / 2) < .01), under = v => Math.max(y0 + w, ...levels.filter(q => q < v)), over = v => Math.min(y1, ...levels.filter(q => q > v));
     posts.forEach((u, i) => { const h = jamb(u); if (h) return f.beam(u, under(h.v0), u, over(h.v1), w * .8, shade()); const e = i === 0 ? w / 2 : i === posts.length - 1 ? -w / 2 : 0; f.beam(u + e, y0 + w, u + e, o.gable ? y1 : y1 - w, w * (e ? 1.15 : wob()), shade()); });
     const free = (a, b) => !holes.some(h => h.u1 > a + .05 && h.u0 < b - .05);
@@ -116,12 +117,12 @@ function opening(f, h, o) {
       for (const y of [.18, .78]) bar(a + .04, v0 + H * y, a + sw - .04, v0 + H * y + .07, .078, 'paint', .82, .016);
     }
   } else if (h.kind === 'door' || h.kind === 'hatch') {
-    reveal('timber', back); const n = Math.max(2, Math.round(W / .19));
+    reveal('timber', back); const skin = h.kind === 'hatch' || h.plain ? 'boards' : 'paint', n = Math.max(2, Math.round(W / .19));
     const lite = h.kind === 'door' && h.light ? .34 : 0, top = v1 - lite;
-    for (let i = 0; i < n; i++) f.slab('paint', rect(u0 + W * i / n + .004, v0 + .02, u0 + W * (i + 1) / n - .004, top), -.045 + rnd() * .004, .03, .9 + rnd() * .16, (u, v) => [v, u]);
+    for (let i = 0; i < n; i++) f.slab(skin, rect(u0 + W * i / n + .004, v0 + .02, u0 + W * (i + 1) / n - .004, top), -.045 + rnd() * .004, .03, .9 + rnd() * .16, (u, v) => [v, u]);
     f.plate('dark', rect(u0, v0, u1, top), back + .02);
     if (lite) { f.plate('glass', rect(u0, top, u1, v1), back + .02); bar(u0, top, u1, top + .06, -.03, 'timber'); }
-    if (o.detail !== 'far') { for (const y of [.2, .8]) bar(u0 + .06, v0 + (top - v0) * y, u1 - .06, v0 + (top - v0) * y + .09, -.026, 'paint', .8, .02); if (h.kind === 'door') { bar(u1 - .16, v0 + 1.02, u1 - .11, v0 + 1.07, .012, 'metal', 1, .04); } }
+    if (o.detail !== 'far') { for (const y of [.2, .8]) bar(u0 + .06, v0 + (top - v0) * y, u1 - .06, v0 + (top - v0) * y + .09, -.026, skin, .8, .02); if (h.kind === 'door') { bar(u1 - .16, v0 + 1.02, u1 - .11, v0 + 1.07, .012, 'metal', 1, .04); } }
   } else if (h.kind === 'gate') {
     reveal('timber', back); const open = h.open ?? 0;
     for (const s of [-1, 1]) leaf(f, h, s, open, o);

@@ -63,6 +63,7 @@ export function createRuralGeometry(kind, options) {
   buildRoof(bag, { length: p.length + 2 * last, width: 2 * hw, base: y + .16, pitch: p.pitch * Math.PI / 180, eaves: p.eaves, verge: p.verge, hip: p.hip, sag: p.sag, course: .33, lap: .035, detail: p.detail, rnd });
   for (const c of p.chimneys) { const z = c.offset ?? 0, r = .27, foot = y + rise - Math.abs(z) * tan - .8, top = y + .16 + rise + (c.height ?? .9); bag.box('brick', [c.at - r, foot, z - r], [c.at + r, top, z + r], .9); bag.box('brick', [c.at - r - .05, top, z - r - .05], [c.at + r + .05, top + .14, z + r + .05], .8); bag.box('dark', [c.at - r + .1, top + .14, z - r + .1], [c.at + r - .1, top + .145, z + r - .1]); }
   for (const o of p.openings) if (o.kind === 'door' && o.storey === 0 && p.plinth > .12 && o.sill < .05) steps(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width, p.plinth);
+  for (const o of p.openings) if (o.kind === 'gate' && o.storey === 0 && p.plinth > .05) ramp(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width / 2 + .3, p.plinth);
   if (p.openings.some(o => o.kind === 'gate' && o.open)) hall(bag, L - .14, W - .14, p.plinth, y);
   return { plan: p, geometries: bag.geometries() };
 }
@@ -70,6 +71,12 @@ export function createRuralGeometry(kind, options) {
 function steps(bag, frame, u, width, height) {
   const n = Math.max(1, Math.round(height / .19)), r = height / n;
   for (let i = 0; i < n; i++) { const a = frame(u - width / 2 - .15, 0, .02), b = frame(u + width / 2 + .15, 0, (n - i) * .3 + .05); bag.box('stone', [Math.min(a[0], b[0]), i * r - .5, Math.min(a[2], b[2])], [Math.max(a[0], b[0]), (i + 1) * r - (i === n - 1 ? .02 : 0), Math.max(a[2], b[2])], 1.05); }
+}
+
+/** Earth ramp up to a gate, wide enough for a cart. */
+function ramp(bag, frame, u, half, height) {
+  const run = Math.max(1.6, height * 5), q = (du, v, o) => frame(u + du, v, o), a = q(-half, height - .02, .02), b = q(half, height - .02, .02), c = q(half + .4, -.12, run), d = q(-half - .4, -.12, run), e = q(-half - .5, -.4, .02), f = q(half + .5, -.4, .02);
+  bag.face('earth', [d, c, b, a], [[0, 0], [2 * half, 0], [2 * half, run], [0, run]], .95); bag.face('earth', [d, a, e], [[0, 0], [run, .5], [run, 0]], .85); bag.face('earth', [c, f, b], [[0, 0], [run, 0], [run, .5]], .85);
 }
 
 /** Dim inner shell behind an open gate: boarded walls, earth floor and a few posts. */
