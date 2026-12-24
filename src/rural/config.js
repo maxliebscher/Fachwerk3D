@@ -20,7 +20,7 @@ export function createFarmConfig(input) {
   const { kind } = input, preset = farmPresets[kind];
   if (!preset) throw new RangeError(`Unknown kind "${kind}". Use house, ${farmKinds.join(', ')}.`);
   const house = normalizeConfig({}), out = { kind };
-  const base = { ...structuredClone(preset), timberPreset: house.timberPreset, customTimberColor: TIMBER_PRESETS.default, plasterColor: house.plasterColor, stoneColor: house.stoneColor, brickColor: '#a5563d', boardColor: '#8a7862', winShutterColor: '#59664f', frameColor: '#e8e4d8', three: { roofTileColor: house.three.roofTileColor } };
+  const base = { ledges: [], ...structuredClone(preset), timberPreset: house.timberPreset, customTimberColor: TIMBER_PRESETS.default, plasterColor: house.plasterColor, stoneColor: house.stoneColor, brickColor: '#a5563d', boardColor: '#8a7862', winShutterColor: '#59664f', frameColor: '#e8e4d8', three: { roofTileColor: house.three.roofTileColor } };
   for (const [key, sample] of Object.entries(base)) {
     const v = input[key]; if (v === undefined) { out[key] = sample; continue; }
     if (Array.isArray(sample)) { if (!Array.isArray(v) || !v.every(isRecord)) throw new TypeError(`config.${key} must be an array of objects.`); out[key] = structuredClone(v); }
@@ -61,6 +61,7 @@ export function planFarm(input) {
   });
   p.openings.forEach((a, i) => p.openings.forEach((b, j) => { if (j > i && a.side === b.side && a.storey === b.storey && Math.abs(a.at - b.at) < (a.width + b.width) / 2 && a.sill < b.sill + b.height && b.sill < a.sill + a.height) throw new RangeError(`openings[${i}] and openings[${j}] overlap.`); }));
   p.canopies = c.canopies.map((o, i) => { const q = { side: 'front', at: 0, width: 3, depth: 1.1, y: 3, pitch: .62, ...o }; pick(q.side, SIDES, `canopies[${i}].side`); if (!(q.width > .3 && q.depth > .2 && q.depth <= 3 && q.y > 1.5 && q.pitch >= .1 && q.pitch <= 2) || Math.abs(q.at) + q.width / 2 > spanOf(q.side) / 2 + .6) throw new RangeError(`canopies[${i}] does not fit its wall.`); return q; });
+  p.ledges = c.ledges.map((o, i) => { const q = { side: 'right', ...o }; pick(q.side, SIDES, `ledges[${i}].side`); if (!Number.isFinite(q.y)) throw new TypeError(`ledges[${i}].y must be a finite number.`); return q; });
   p.turret = c.turret && { at: 0, size: 1.7, height: 2.2, spire: 3.6, shape: 'square', material: 'slate', cross: true, ...c.turret };
   if (p.turret) { const t = p.turret; pick(t.material, ['slate', 'boards', 'plaster'], 'turret.material'); pick(t.shape, ['square', 'octagon'], 'turret.shape'); if (!(t.size >= 1 && t.size <= 3.5 && t.height >= 1 && t.height <= 5 && t.spire >= 1 && t.spire <= 9) || Math.abs(t.at) + t.size / 2 > p.length / 2) throw new RangeError('turret does not fit on the ridge.'); }
   p.eavesHeight = p.plinth + p.storeys.reduce((s, q) => s + q.height, 0); p.ridgeHeight = p.eavesHeight + .16 + half * tan * (p.pent ? 2 : 1);

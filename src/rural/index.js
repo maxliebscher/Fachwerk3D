@@ -24,7 +24,7 @@ export function createFarmGeometry(input, { detail = 'near' } = {}) {
   let y = p.plinth;
   const wall = (side, storey, y0, y1, grow, extra) => {
     const hx = L + grow, hz = W + grow, len = 2 * (side === 'front' || side === 'back' ? hx : hz), frame = frameFor(side, hx, hz), s = extra.wall;
-    buildWall(bag, frame, { bag, frame, len, y0, y1, rnd, bay: p.bay, rails: p.rails, braces: extra.braces, timber: p.timber, detail, fill: s === 'plaster' ? 'infill' : s, clad: s === 'boards' ? 'boards' : s === 'stone' || extra.braces === 'plain' ? 'plain' : 'timber', openings: p.openings.filter(o => o.side === side && o.storey === storey), ...extra });
+    buildWall(bag, frame, { bag, frame, len, y0, y1, rnd, bay: p.bay, rails: p.rails, ledges: p.ledges.filter(l => l.side === side).map(l => l.y), braces: extra.braces, timber: p.timber, detail, fill: s === 'plaster' ? 'infill' : s, clad: s === 'boards' ? 'boards' : s === 'stone' || extra.braces === 'plain' ? 'plain' : 'timber', openings: p.openings.filter(o => o.side === side && o.storey === storey), ...extra });
   };
   p.storeys.forEach((s, i) => {
     for (const side of SIDES) wall(side, i, y, y + s.height, s.grow, { wall: s.clad[side] ?? p.clad?.[side] ?? s.wall, braces: s.braces });

@@ -42,6 +42,12 @@ test('rafters sink with a sagging roof', () => {
   assert.ok(top(.2) - top(0) > .12);
 });
 
+test('ledges run across boarded walls only', () => {
+  const count = more => createFarmGeometry({ kind: 'barn', ...more }).geometries.infill.boards?.index.count ?? 0, ledges = [{ side: 'right', y: 2 }];
+  assert.ok(count({ clad: { right: 'boards' }, ledges }) > count({ clad: { right: 'boards' } })); assert.equal(count({ clad: { right: 'plaster' }, ledges }), count({ clad: { right: 'plaster' } }));
+  assert.throws(() => planHouse({ kind: 'barn', ledges: [{ side: 'top', y: 2 }] }), RangeError);
+});
+
 test('a cross fills the panel below a window', () => {
   const make = more => createFarmGeometry({ kind: 'church', openings: [{ kind: 'window', at: 0, width: .9, height: 1.4, sill: 1.2, ...more }] }).geometries.frame.timber;
   assert.ok(make({ parapet: 'cross' }).index.count > make().index.count); assert.ok(make({ parapet: 'cross' }).attributes.position.array.every(Number.isFinite));

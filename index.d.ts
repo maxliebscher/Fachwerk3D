@@ -142,6 +142,8 @@ export interface FarmConfig {
   openings: { side?: FarmSide; storey?: number | 'gable'; at?: number; width?: number; height?: number; sill?: number;
     kind?: 'window' | 'door' | 'gate' | 'hatch'; shape?: 'diamond' | 'arch'; parapet?: 'cross'; shutters?: boolean; light?: boolean; plain?: boolean; open?: number }[];
   canopies: { side?: FarmSide; at?: number; width?: number; depth?: number; y?: number; pitch?: number }[];
+  /** Weatherboards across boarded walls, `y` in metres above the ground. */
+  ledges: { side?: FarmSide; y: number }[];
   chimneys: { at: number; offset?: number; height?: number }[];
   turret: { at?: number; size?: number; height?: number; spire?: number; shape?: 'square' | 'octagon'; material?: 'slate' | 'boards' | 'plaster'; cross?: boolean } | null;
   timberPreset: string;
