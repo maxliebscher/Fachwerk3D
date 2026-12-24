@@ -30,6 +30,7 @@
   "files": [
     "dist/fachwerk3d.js",
     "src/rural",
+    "src/core/params.js",
     "index.d.ts",
     "LICENSE",
     "LICENSES.md"
