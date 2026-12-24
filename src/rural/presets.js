@@ -20,5 +20,13 @@ export const ruralPresets = {
       { kind: 'hatch', at: -4.8, width: .9, height: .9, sill: 2.6 }, { kind: 'gate', side: 'back', at: .8, width: 3.5, height: 3.5, sill: 0 },
       { kind: 'hatch', side: 'right', storey: 'gable', width: 1, height: 1.2, sill: .9 }, { kind: 'hatch', side: 'left', storey: 'gable', width: 1, height: 1.2, sill: 1.1 }
     ]
+  },
+  shed: {
+    ...base, length: 7.5, width: 5.2, pitch: 43, bay: 1.4, rails: 1, timber: .18, braces: 'long', plinth: .3, eaves: .4, sag: .09,
+    storeys: [{ height: 2.35 }], gables: { right: 'boards', left: 'boards' }, clad: { left: 'boards' },
+    openings: [
+      { kind: 'door', at: -1.9, width: 1, height: 1.9, sill: 0, plain: true }, { kind: 'door', at: 1.7, width: 1, height: 1.9, sill: 0, plain: true },
+      { kind: 'window', at: 0, width: .55, height: .5, sill: 1.2 }, { kind: 'hatch', side: 'right', storey: 'gable', width: .85, height: .95, sill: .35 }, { kind: 'window', side: 'back', at: 1, width: .55, height: .5, sill: 1.2 }
+    ]
   }
 };
