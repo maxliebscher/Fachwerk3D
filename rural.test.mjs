@@ -29,6 +29,14 @@ test('farm kinds share the house entry points and come apart in parts', () => {
   assert.ok(!('kind' in createHouseConfig()));
 });
 
+test('arched openings and a turret without a cross', () => {
+  const make = more => createFarmGeometry({ kind: 'church', ...more }).geometries, count = g => { let n = 0; for (const part of Object.values(g)) for (const q of Object.values(part)) { assert.ok(q.attributes.position.array.every(Number.isFinite)); n += q.index.count; } return n; };
+  const openings = shape => ({ openings: [{ kind: 'window', at: 0, width: .7, height: 1.4, sill: 1, ...(shape && { shape }) }] });
+  assert.ok(count(make(openings('arch'))) > count(make(openings())));
+  assert.throws(() => planHouse({ kind: 'church', ...openings('star') }), RangeError);
+  const turret = { size: 1.8, height: 2, spire: 3 }; assert.ok(count(make({ turret: { ...turret, cross: false } })) < count(make({ turret })));
+});
+
 test('openings must fit their wall and presets stay untouched', () => {
   const plan = more => planHouse({ kind: 'farmhouse', ...more });
   assert.throws(() => plan({ openings: [{ kind: 'window', at: 9 }] }), /does not fit/);
