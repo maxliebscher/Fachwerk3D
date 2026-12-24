@@ -38,7 +38,7 @@ export function buildWall(bag, frame, o) {
   const part = o.gable ? 'rafters' : 'frame', before = bag.use(part);          // a gable triangle stands and falls with the roof frame
   const w = o.timber, wob = () => 1 + (rnd() - .5) * .22, shade = () => .86 + rnd() * .28;
   const all = o.openings.map(q => ({ ...q, u0: len / 2 + q.at - q.width / 2, u1: len / 2 + q.at + q.width / 2, v0: y0 + q.sill, v1: y0 + q.sill + q.height })), holes = all.filter(h => h.shape !== 'diamond');
-  if (o.clad === 'boards') { bag.use('infill'); boards(f, holes, o); bag.use(part); }
+  if (o.clad === 'boards') { bag.use('infill'); boards(f, holes, o); for (const v of o.ledges ?? []) if (v >= y0 - .01 && v < y1 - .01) ledge(f, holes, v, o); bag.use(part); }
   else if (o.clad === 'plain') infill(f, holes, [0, len], [y0, y1], o, () => 1, bag);
   else {
     const posts = [0, len]; const near = u => posts.some(p => Math.abs(p - u) < .42);
@@ -102,6 +102,12 @@ function boards(f, holes, o) {
     for (const h of holes) if (h.u1 > a && h.u0 < b) for (const [p, q] of [[a, h.u0], [h.u1, b]]) if (q - p > .004) f.slab('boards', rect(p, h.v0, q, h.v1), out, .03, t, (x, y) => [y + k, x + k]);   // what is left of a board beside an opening
     u += w;
   }
+}
+
+/** Weatherboard across a boarded wall: covers the joint between two lengths of boards and throws the rain off. */
+function ledge(f, holes, v, o) {
+  let runs = [[0, o.len]]; for (const h of holes) if (h.v0 - .06 < v + .1 && h.v1 > v) runs = runs.flatMap(([p, q]) => [[p, Math.min(q, h.u0 - .04)], [Math.max(p, h.u1 + .04), q]].filter(r => r[1] - r[0] > .05));
+  for (const [p, q] of runs) { f.slab('boards', rect(p, v, q, v + .035), .12, .12, 1.7); f.slab('boards', rect(p, v + .035, q, v + .12), .07, .07, 1.4); }
 }
 
 /** Windows, doors, gates and hatches share one reveal. */

@@ -19,7 +19,7 @@ function maps(size, strength, sample) {
 
 const recipes = {
   timber: () => { const g = fbm(3, 4), k = noise(9, 64); return [256, 3, (x, y) => { const w = g(x, y), l = Math.sin((y * 9 + w * .7) * Math.PI * 2) * .5 + .5, c = k(x * .12, y) > .8 ? .35 : 0; return [l * .5 + w * .5 - c, .66 + l * .2 + w * .24 - c * .6]; }, [1.4, .7]]; },
-  boards: () => { const g = fbm(31, 4), k = noise(5, 64); return [256, 3.5, (x, y) => { const w = g(x, y), l = Math.sin((y * 14 + w * .9) * Math.PI * 2) * .5 + .5, c = k(x * .1, y) > .76 ? .4 : 0; return [l * .6 + w * .4 - c, .62 + l * .16 + w * .4 - c * .5]; }, [1.6, .8]]; },
+  boards: () => { const g = fbm(31, 4), k = noise(5, 128), e = noise(67, 128); return [512, 4, (x, y) => { const w = g(x, y), l = Math.sin((y * 26 + w * .5) * Math.PI * 2) * .5 + .5, t = e(x * .0625, y), c = k(x * .0625, y) > .8 ? .4 : 0; return [l * .3 + t * .5 + w * .2 - c, .6 + l * .08 + t * .2 + w * .3 - c * .45]; }, [1.6, .8]]; },
   plaster: () => { const a = fbm(11, 6, 5), b = fbm(23, 2, 3); return [256, 3.5, (x, y) => { const n = a(x, y), s = b(x, y); return [n, .8 + n * .12 + s * .14]; }, [2.6, 2.6]]; },
   stone: () => {
     const rnd = random(77), rows = 7, pts = []; for (let j = 0; j < rows; j++) { const n = 4 + Math.floor(rnd() * 3); for (let i = 0; i < n; i++) pts.push([(i + .5 + (rnd() - .5) * .35 + j * .37) / n % 1, (j + .5 + (rnd() - .5) * .3) / rows, rnd(), rnd()]); }
