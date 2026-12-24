@@ -28,11 +28,12 @@ const recipes = {
   },
   // hollow tiles: one S-shaped roll per 0.24 m; the courses themselves are geometry
   roof: () => { const cols = 8, rows = 8, r = random(5), tone = Array.from({ length: cols * rows }, r), g = fbm(51, 6, 5), l = noise(61, 24); return [512, 10, (x, y) => { const u = x * cols, i = Math.floor(u) % cols, j = Math.floor(y * rows) % rows, t = u % 1, p = t < .62 ? Math.sin(t / .62 * Math.PI) * -.55 : Math.sin((t - .62) / .38 * Math.PI) * .75, n = g(x, y), k = tone[j * cols + i], moss = l(x, y) > .74 ? .12 : 0, seam = t < .03 || t > .985 ? .3 : 0, s = .62 + k * .26 + n * .2 + p * .1 - seam; return [p + n * .22, s - moss * .8, s * (.98 + (k - .5) * .1) - moss * .2, s * (.96 + (k - .5) * .12) - moss * .6]; }, [cols * .24, rows * .33]]; },
+  slate: () => { const g = fbm(83, 8), r = random(4), cols = 8, rows = 10, tone = Array.from({ length: 80 }, r); return [256, 6, (x, y) => { let best = 0, id = 0; for (let k = 1; k >= 0; k--) { const j = Math.floor(y * rows) + k, u = x * cols + (((j % rows) + rows) % 2) * .5, i = Math.floor(u), a = u - i - .5, b = y * rows - j + (k ? 1 : 0); const inside = k ? b > 1 - .42 + a * a * 1.6 : true; if (inside) { best = k ? 1.1 - (1 - b) * .2 : .5; id = ((j % rows + rows) % rows) * cols + i % cols; if (k) break; } } const n = g(x, y); return [best + n * .3, .6 + tone[id % 80] * .3 + n * .2]; }, [cols * .2, rows * .16]]; },
   brick: () => { const g = fbm(71, 12), r = random(8), tone = Array.from({ length: 96 }, r); return [256, 7, (x, y) => { const j = Math.floor(y * 12), u = x * 4 + (j % 2) * .5, i = Math.floor(u) % 4, a = u % 1, b = y * 12 % 1, e = a < .05 || b < .14, n = g(x, y), s = .62 + tone[j * 8 + i] * .3 + n * .15; return e ? [0, .82, .8, .74] : [.7 + n * .3, s, s * .94, s * .9]; }, [1, .9]]; }
 };
 const looks = {
   timber: ['#5a4334', .86], infill: ['#e9e2d0', .95, 'plaster'], brick: ['#a5563d', .92, 'brick'], stone: ['#a39a88', .95, 'stone'], roof: ['#8a5442', .95, 'roof'], boards: ['#8a7862', .93, 'boards'],
-  trim: ['#e8e4d8', .7, null], paint: ['#59664f', .8, 'timber'], glass: ['#1d2529', .12, null], dark: ['#0d0b0a', 1, null], metal: ['#2b2a29', .5, null], slate: ['#5b6068', .7, null], earth: ['#6d5b45', 1, 'plaster']
+  trim: ['#e8e4d8', .7, null], paint: ['#59664f', .8, 'timber'], glass: ['#1d2529', .12, null], dark: ['#0d0b0a', 1, null], metal: ['#2b2a29', .5, null], slate: ['#59606a', .72, 'slate'], earth: ['#6d5b45', 1, 'plaster']
 };
 const cache = new Map();
 function texture(name) { if (!name) return {}; if (!cache.has(name)) { const [size, k, f, scale] = recipes[name](); cache.set(name, { ...maps(size, k, f), scale }); } return cache.get(name); }
