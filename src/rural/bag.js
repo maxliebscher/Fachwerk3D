@@ -7,8 +7,8 @@ export function random(seed) {
 }
 
 export function createBag() {
-  const parts = new Map();
-  const part = key => { let p = parts.get(key); if (!p) parts.set(key, p = { position: [], normal: [], uv: [], color: [], index: [] }); return p; };
+  const parts = new Map(); let group = 'frame';
+  const part = key => { const id = `${group}/${key}`; let p = parts.get(id); if (!p) parts.set(id, p = { position: [], normal: [], uv: [], color: [], index: [] }); return p; };
   /** Convex polygon, counter-clockwise from outside. `uv` holds one [u, v] pair per point, `tint` scales the finish. */
   function face(key, points, uv, tint = 1) {
     if (points.length < 3) return;
@@ -30,20 +30,23 @@ export function createBag() {
     if (!skip.includes('Y')) face(key, [[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]], r(w, d), tint);
     if (!skip.includes('y')) face(key, [[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]], r(w, d), tint);
   }
+  /** Following faces belong to this building part: roof, rafters, frame, infill, openings, plinth, chimney or turret. */
+  function use(name) { const before = group; group = name; return before; }
   function geometries() {
     const out = {};
-    for (const [key, p] of parts) {
+    for (const [id, p] of parts) {
+      const [name, key] = id.split('/');
       const g = new BufferGeometry();
       g.setAttribute('position', new BufferAttribute(new Float32Array(p.position), 3));
       g.setAttribute('normal', new BufferAttribute(new Float32Array(p.normal), 3));
       g.setAttribute('uv', new BufferAttribute(new Float32Array(p.uv), 2));
       g.setAttribute('color', new BufferAttribute(new Float32Array(p.color), 3));
       g.setIndex(new BufferAttribute(p.position.length / 3 > 65535 ? new Uint32Array(p.index) : new Uint16Array(p.index), 1));
-      out[key] = g;
+      (out[name] ??= {})[key] = g;
     }
     return out;
   }
-  return { face, box, geometries, parts };
+  return { face, box, use, geometries, full: false };
 }
 
 /** Sutherland-Hodgman: keep the part of a convex 2D polygon where a*u + b*v <= c. */

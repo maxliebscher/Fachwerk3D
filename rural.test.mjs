@@ -1,31 +1,39 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { createRuralGeometry, planRural, ruralKinds } from 'fachwerk3d/rural';
+import { buildHouse, createHouseConfig, planHouse } from 'fachwerk3d';
+import { createFarmGeometry, farmKinds } from 'fachwerk3d/rural';
 
-const BUDGET = { near: 26000, mid: 24000, far: 16000 };
+const BUDGET = 26000, each = (geometries, fn) => { for (const [part, g] of Object.entries(geometries)) for (const [key, geometry] of Object.entries(g)) fn(part, key, geometry); };
 
-for (const kind of ruralKinds) test(`${kind} builds closed, finite and within budget`, () => {
-  const { plan, geometries } = createRuralGeometry(kind, { seed: 7 });
-  let triangles = 0, high = -Infinity;
-  for (const [key, g] of Object.entries(geometries)) {
-    for (const name of ['position', 'normal', 'uv', 'color']) assert.ok(g.attributes[name].array.every(Number.isFinite), `${key}.${name}`);
-    triangles += g.index.count / 3; const p = g.attributes.position;
-    if (key === 'roof') for (let i = 0; i < p.count; i++) high = Math.max(high, p.getY(i));
-  }
-  assert.ok(triangles < BUDGET.near, `${triangles} triangles`);
-  assert.ok(Math.abs(high - plan.ridgeHeight) < .25 + plan.sag, 'roof reaches its ridge');
-  // roof covers the plan: total projected area is at least the footprint
-  const g = geometries.roof, p = g.attributes.position, n = g.attributes.normal; let area = 0;
-  for (let i = 0; i < g.index.count; i += 3) { const [a, b, c] = [0, 1, 2].map(k => g.index.array[i + k]); if (n.getY(a) > .1) area += Math.abs((p.getX(b) - p.getX(a)) * (p.getZ(c) - p.getZ(a)) - (p.getX(c) - p.getX(a)) * (p.getZ(b) - p.getZ(a))) / 2; }
-  assert.ok(area > plan.length * plan.width, 'roof covers the footprint');
-  const again = createRuralGeometry(kind, { seed: 7 }).geometries;
-  assert.deepEqual(again.timber?.attributes.position.array ?? [], geometries.timber?.attributes.position.array ?? []);
+for (const kind of farmKinds) test(`${kind} builds closed, finite and within budget`, () => {
+  const { plan, geometries } = createFarmGeometry({ kind, seed: 7 }), p = plan.farm;
+  let triangles = 0;
+  each(geometries, (part, key, g) => { for (const name of ['position', 'normal', 'uv', 'color']) assert.ok(g.attributes[name].array.every(Number.isFinite), `${part}/${key}.${name}`); triangles += g.index.count / 3; });
+  assert.ok(triangles < BUDGET, `${triangles} triangles`);
+  const g = geometries.roof.roof, q = g.attributes.position, n = g.attributes.normal; let area = 0, high = -Infinity;
+  for (let i = 0; i < q.count; i++) high = Math.max(high, q.getY(i));
+  assert.ok(Math.abs(high - p.ridgeHeight) < .25 + p.sag, 'roof reaches its ridge');
+  for (let i = 0; i < g.index.count; i += 3) { const [a, b, c] = [0, 1, 2].map(k => g.index.array[i + k]); if (n.getY(a) > .1) area += Math.abs((q.getX(b) - q.getX(a)) * (q.getZ(c) - q.getZ(a)) - (q.getX(c) - q.getX(a)) * (q.getZ(b) - q.getZ(a))) / 2; }
+  assert.ok(area > p.length * p.width, 'roof covers the footprint');
+  assert.deepEqual(createFarmGeometry({ kind, seed: 7 }).geometries.frame.timber.attributes.position.array, geometries.frame.timber.attributes.position.array);
+});
+
+test('farm kinds share the house entry points and come apart in parts', () => {
+  const config = createHouseConfig({ kind: 'barn', timberPreset: 'red', length: 11, fullFrame: true, unknown: 1 });
+  assert.equal(config.length, 11); assert.ok(!('unknown' in config));
+  assert.deepEqual(createHouseConfig(config), config);
+  assert.equal(planHouse(config).dimensions.width, 11);
+  const barn = buildHouse(config), parts = barn.group.children.map(g => g.name);
+  for (const part of ['roof', 'laths', 'rafters', 'frame', 'infill', 'openings', 'plinth']) assert.ok(parts.includes(part), part);
+  assert.equal(barn.mode, 'preview'); barn.setTimberColor('#893a2c'); barn.setTimberColor(null); barn.dispose(); barn.dispose();
+  assert.ok(!('kind' in createHouseConfig()));
 });
 
 test('openings must fit their wall and presets stay untouched', () => {
-  assert.throws(() => planRural('farmhouse', { openings: [{ kind: 'window', at: 9 }] }), /does not fit/);
-  assert.throws(() => planRural('farmhouse', { openings: [{ at: 0 }, { at: .3 }] }), /overlap/);
-  assert.throws(() => planRural('farmhouse', { pitch: 80 }), RangeError);
-  assert.throws(() => planRural('castle'), RangeError);
-  planRural('farmhouse').openings.length = 0; assert.ok(planRural('farmhouse').openings.length);
+  const plan = more => planHouse({ kind: 'farmhouse', ...more });
+  assert.throws(() => plan({ openings: [{ kind: 'window', at: 9 }] }), /does not fit/);
+  assert.throws(() => plan({ openings: [{ at: 0 }, { at: .3 }] }), /overlap/);
+  assert.throws(() => plan({ gables: [{ pitch: 9 }] }), RangeError);
+  assert.throws(() => planHouse({ kind: 'castle' }), RangeError);
+  plan().config.openings.length = 0; assert.ok(plan().config.openings.length);
 });

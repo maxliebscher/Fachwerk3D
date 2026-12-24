@@ -1,4 +1,4 @@
-// Procedural finishes for the rural path: small tiling height fields turned into colour and normal maps.
+// Procedural finishes for farm buildings: small tiling height fields turned into colour and normal maps.
 import { DataTexture, LinearMipmapLinearFilter, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, Color, DoubleSide, Vector2 } from 'three';
 import { random } from './bag.js';
 
@@ -38,12 +38,12 @@ const looks = {
 const cache = new Map();
 function texture(name) { if (!name) return {}; if (!cache.has(name)) { const [size, k, f, scale] = recipes[name](); cache.set(name, { ...maps(size, k, f), scale }); } return cache.get(name); }
 
-/** Shared finishes. Pass `colors` to repaint, e.g. { timber: '#2a1d16', infill: '#d9c9a3' }. */
-export function createRuralMaterials(colors = {}) {
+/** One standard material per finish key, repainted by `colors`. */
+export function createFinishes(colors = {}) {
   const out = {};
   for (const [key, [color, roughness, tex = key]] of Object.entries(looks)) {
     const t = texture(tex), clone = q => { if (!q) return null; const c = q.clone(); c.repeat = new Vector2(1 / t.scale[0], 1 / t.scale[1]); c.needsUpdate = true; return c; };
-    out[key] = new MeshStandardMaterial({ name: `rural-${key}`, color: new Color(colors[key] ?? color), roughness, metalness: key === 'metal' ? .6 : 0, vertexColors: true, map: clone(t.map), normalMap: clone(t.normalMap), side: key === 'boards' || key === 'timber' ? DoubleSide : 0 });
+    out[key] = new MeshStandardMaterial({ name: `farm-${key}`, color: new Color(colors[key] ?? color), roughness, metalness: key === 'metal' ? .6 : 0, vertexColors: true, map: clone(t.map), normalMap: clone(t.normalMap), side: key === 'boards' || key === 'timber' ? DoubleSide : 0 });
   }
   out.dispose = () => { for (const m of Object.values(out)) if (m.isMaterial) { m.map?.dispose(); m.normalMap?.dispose(); m.dispose(); } };
   return out;

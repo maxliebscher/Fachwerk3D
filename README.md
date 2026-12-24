@@ -104,17 +104,17 @@ Use `house.setTimberColor('#893a2c')` to repaint the frame. Pass `null` to resto
 
 ## Farm buildings
 
-`fachwerk3d/rural` is a separate, lighter path for villages. Timbers are clean beams that meet at their axes, without joints, stairs or interiors. Open [rural.html](rural.html) to look at the presets.
+`kind` turns the same three functions to village buildings: `'farmhouse'`, `'barn'`, `'shed'` or `'church'`. Behind it is a lighter construction. Timbers are clean beams that meet at their axes, without joints, stairs or interiors. Open [rural.html](rural.html) to look at the presets.
 
 ```js
-import { createRural, createRuralMaterials } from 'fachwerk3d/rural';
-
-const materials = createRuralMaterials({ timber: '#3b2a20' });
-const farm = createRural('farmhouse', { length: 14, width: 9, pitch: 48, seed: 12 }, { materials });
-scene.add(farm.group);
+const barn = buildHouse({ kind: 'barn', length: 14, width: 9, timberPreset: 'default',
+  floors: [{ style: 'k_streben', material: 'plaster', height: '3.5' }], gables: [{ pitch: '1.1', mat: 'boards' }] });
+barn.group.getObjectByName('roof').visible = false;
 ```
 
-A preset fixes footprint, storeys, bay width, roof pitch, bracing and openings. Pass your own values to override it. `openings` lists windows, doors, gates and hatches by `side`, `storey` (or `'gable'`), distance `at` from the wall centre, `width`, `height` and `sill`. A value the generator cannot draw cleanly throws a `RangeError`. The ridge runs along X and the front faces +Z. Use `detail: 'near'`, `'mid'` or `'far'`, or `createRuralGeometry` to merge buildings yourself.
+`floors`, `gables`, `thick`, `sockelH`, `roofOverhang`, `timberPreset`, `plasterColor` and `three.roofTileColor` mean the same as for a town house. Wall styles are `skelett`, `k_streben`, `hessenmann`, `andreaskreuz` and `leer`. Footprint, `bay` and `openings` are in metres: an opening has a `side`, a `storey` (or `'gable'`), a distance `at` from the wall centre, `width`, `height` and `sill`. Values that cannot be drawn cleanly throw a `RangeError`. The ridge runs along X and the front faces +Z.
+
+The group holds one named group per part: `roof`, `rafters`, `frame`, `infill`, `openings`, `plinth` and so on. With `fullFrame: true` the hidden rafters, laths and tie beams are built too, so a building can be taken apart step by step. `createFarmGeometry` and `createFarmMaterials` from `fachwerk3d/rural` serve hosts that merge or instance many buildings.
 
 ## Run locally
 

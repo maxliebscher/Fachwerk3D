@@ -5,6 +5,8 @@ import { normalizeConfig as applyRules } from './src/core/validate.js';
 import { planCirculation } from './src/gen/circulation.js';
 import { buildConstructionSource, constructionSourceOptions } from './src/gen/construction.js';
 import { createDisplay, releaseUnusedCaches } from './display.js';
+import { createFarmConfig, planFarm } from './src/rural/config.js';
+import { buildFarm } from './src/rural/index.js';
 
 function isRecord(value) {
   if (value === null || typeof value !== 'object') return false;
@@ -38,6 +40,9 @@ function modelFields(input, template, field = 'config') {
   return result;
 }
 
+// Farm buildings share these entry points but use a lighter construction.
+const isFarm = input => isRecord(input) && input.kind !== undefined && input.kind !== 'house';
+
 function count(value, min, max, name) {
   const n = Number(value);
   if (!Number.isInteger(n) || n < min || n > max) throw new RangeError(`${name} must be an integer from ${min} to ${max}.`);
@@ -48,6 +53,7 @@ function range(value, min, max, name) {
 }
 
 export function createHouseConfig(input = {}) {
+  if (isFarm(input)) return createFarmConfig(input);
   const defaults = defaultConfig();
   delete defaults.cam;
   delete defaults.three.view;
@@ -89,6 +95,7 @@ export function exampleHouse(name) {
 }
 
 export function planHouse(input) {
+  if (isFarm(input)) return planFarm(input);
   const { cfg: config, log: changes } = applyRules(createHouseConfig(input));
   const dimensions = deriveDims(config);
   const { returnStairDraft } = constructionSourceOptions(config);
@@ -104,6 +111,7 @@ export function buildHouse(input, options = {}) {
   }
   const detail = options.detail ?? 'street';
   if (!['street', 'close'].includes(detail)) throw new TypeError('Unknown preview detail.');
+  if (isFarm(input)) return buildFarm(input, { detail: detail === 'close' ? 'near' : 'mid' });
   const plan = planHouse(input);
   const doc = typeof document !== 'undefined' && document.createElement;
   if (!doc && (typeof OffscreenCanvas !== 'function' || plan.config.three.infillArt !== 'plain')) {
