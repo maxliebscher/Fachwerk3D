@@ -25,9 +25,15 @@ export function createBag() {
     for (let i = 0; i < n; i++) { p.position.push(...points[i]); p.normal.push(nx / l, ny / l, nz / l); p.uv.push(uv[i][0], uv[i][1]); p.color.push(...c); if (key === 'infill') (p.edge ??= []).push(...edge?.[i] ?? FREE); }
     for (let i = 2; i < n; i++) p.index.push(base, base + i - 1, base + i);
   }
-  /** Axis-aligned box; `skip` lists faces to leave out: x X y Y z Z (lower case is the negative side). */
-  function box(key, [x0, y0, z0], [x1, y1, z1], tint = 1, skip = '') {
-    const w = x1 - x0, h = y1 - y0, d = z1 - z0, r = (a, b) => [[0, 0], [a, 0], [a, b], [0, b]];
+  /** Ready-made mesh with its own normals: flat arrays of points, normals and uv pairs, plus triangle indices from 0. */
+  function mesh(key, position, normal, uv, index, tint = 1) {
+    const p = part(key), base = p.position.length / 3, c = Array.isArray(tint) ? tint : [tint, tint, tint];
+    for (let i = 0; i < position.length; i++) { p.position.push(position[i]); p.normal.push(normal[i]); p.color.push(c[i % 3]); }
+    for (const v of uv) p.uv.push(v); for (const i of index) p.index.push(base + i);
+  }
+  /** Axis-aligned box; `skip` lists faces to leave out: x X y Y z Z (lower case is the negative side), `upright` turns the grain. */
+  function box(key, [x0, y0, z0], [x1, y1, z1], tint = 1, skip = '', upright = false) {
+    const w = x1 - x0, h = y1 - y0, d = z1 - z0, r = (a, b) => upright ? [[0, 0], [0, a], [b, a], [b, 0]] : [[0, 0], [a, 0], [a, b], [0, b]];
     if (!skip.includes('Z')) face(key, [[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]], r(w, h), tint);
     if (!skip.includes('z')) face(key, [[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]], r(w, h), tint);
     if (!skip.includes('X')) face(key, [[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]], r(d, h), tint);
@@ -52,7 +58,7 @@ export function createBag() {
     }
     return out;
   }
-  return { face, box, use, geometries, full: false };
+  return { face, mesh, box, use, geometries, full: false };
 }
 
 /** Sutherland-Hodgman: keep the part of a convex 2D polygon where a*u + b*v <= c. */

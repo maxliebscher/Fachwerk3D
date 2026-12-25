@@ -116,6 +116,14 @@ barn.group.getObjectByName('roof').visible = false;
 
 `gables: [{ shape: 'pult' }]` gives a pent roof with a single slope that falls towards the front, for lean-tos and small stables. A floor takes its own `clad`, such as `{ right: 'boards' }`, to board one side of a single storey. A canopy takes a `pitch`, the fall per metre of depth. `ledges: [{ side: 'right', y: 3.4 }]` lays a weatherboard across a boarded wall. An opening with `parapet: 'cross'` gets a small St Andrew's cross in the panel below its sill.
 
+`frames` sets the timbers of one wall one by one, for buildings that are measured or read off a photograph. Heights count from the floor of the storey, positions from the wall centre:
+
+```js
+frames: [{ side: 'front', storey: 0, posts: [-3.4, -2.5, .35, [3.4, 1.1, 2.2]], rails: [1.1, [1.9, -2.5, .35]], braces: [[4.1, 1.6, 3.4, .1]], below: { v: 1.1, wall: 'stone' } }]
+```
+
+A post or rail given as three numbers covers only a part of the wall. `below` fills the panels under a height with another material. `joists` on a storey or gable shows the joist heads below its sill, in metres. `crook` bends the timbers a little. `tiles: 'modelled'` hangs every roof tile by itself, with bedded ridge tiles. It costs about 90,000 triangles for a farmhouse. Windows take a `casing` (a wide surround), `bars: 'cross'` and a `finish`. A door with `open: true` has one of its two leaves swung in. Behind a gate with `open` lies a threshing floor with hay bays and a ladder.
+
 The group holds one named group per part: `roof`, `rafters`, `frame`, `infill`, `openings`, `plinth` and so on. With `fullFrame: true` the hidden rafters, laths and tie beams are built too, so a building can be taken apart step by step. `createFarmGeometry` and `createFarmMaterials` from `fachwerk3d/rural` serve hosts that merge or instance many buildings.
 
 The materials add what shows from one to three metres away: fibres and drying cracks in the timber, rubble that stands out of its mortar, sand and hairline cracks in the plaster, panes with a sky and a room behind them. It is gone before it could shimmer. Hosts can chain their own `onBeforeCompile` as long as they call the existing one. Plaster geometry carries one more attribute, `edge`: how close a point is to the timbers around it.
