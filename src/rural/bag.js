@@ -6,18 +6,23 @@ export function random(seed) {
   return () => { a = a + 0x6d2b79f5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
 }
 
+const FREE = [0, 0, 0, 0];
+
 export function createBag() {
   const parts = new Map(); let group = 'frame';
   const part = key => { const id = `${group}/${key}`; let p = parts.get(id); if (!p) parts.set(id, p = { position: [], normal: [], uv: [], color: [], index: [] }); return p; };
-  /** Convex polygon, counter-clockwise from outside. `uv` holds one [u, v] pair per point, `tint` scales the finish. */
-  function face(key, points, uv, tint = 1) {
+  /**
+   * Convex polygon, counter-clockwise from outside. `uv` holds one [u, v] pair per point, `tint` scales the finish.
+   * Plaster also carries `edge`: how close each point is to the timber on the left, right, below and above (1 touches, 0 is 0.3 m away).
+   */
+  function face(key, points, uv, tint = 1, edge) {
     if (points.length < 3) return;
     const p = part(key), n = points.length, base = p.position.length / 3;
     let nx = 0, ny = 0, nz = 0;                                   // Newell normal tolerates slivers
     for (let i = 0; i < n; i++) { const a = points[i], b = points[(i + 1) % n]; nx += (a[1] - b[1]) * (a[2] + b[2]); ny += (a[2] - b[2]) * (a[0] + b[0]); nz += (a[0] - b[0]) * (a[1] + b[1]); }
     const l = Math.hypot(nx, ny, nz); if (l < 1e-7) return;
     const c = Array.isArray(tint) ? tint : [tint, tint, tint];
-    for (let i = 0; i < n; i++) { p.position.push(...points[i]); p.normal.push(nx / l, ny / l, nz / l); p.uv.push(uv[i][0], uv[i][1]); p.color.push(...c); }
+    for (let i = 0; i < n; i++) { p.position.push(...points[i]); p.normal.push(nx / l, ny / l, nz / l); p.uv.push(uv[i][0], uv[i][1]); p.color.push(...c); if (key === 'infill') (p.edge ??= []).push(...edge?.[i] ?? FREE); }
     for (let i = 2; i < n; i++) p.index.push(base, base + i - 1, base + i);
   }
   /** Axis-aligned box; `skip` lists faces to leave out: x X y Y z Z (lower case is the negative side). */
@@ -41,6 +46,7 @@ export function createBag() {
       g.setAttribute('normal', new BufferAttribute(new Float32Array(p.normal), 3));
       g.setAttribute('uv', new BufferAttribute(new Float32Array(p.uv), 2));
       g.setAttribute('color', new BufferAttribute(new Float32Array(p.color), 3));
+      if (p.edge) g.setAttribute('edge', new BufferAttribute(new Float32Array(p.edge), 4));
       g.setIndex(new BufferAttribute(p.position.length / 3 > 65535 ? new Uint32Array(p.index) : new Uint16Array(p.index), 1));
       (out[name] ??= {})[key] = g;
     }

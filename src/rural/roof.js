@@ -1,5 +1,6 @@
 // Gable, half-hipped and pent roofs with tile courses that overlap like the real thing.
 import { cut } from './bag.js';
+import { END } from './wall.js';
 
 /** Lays courses on a convex roof plane. `poly` is [a, s] pairs: a along the eaves, s up the slope. */
 function tilePlane(bag, poly, place, o) {
@@ -33,7 +34,7 @@ export function buildRoof(bag, o) {
     for (let k = 0; k < 6; k++) { const a = -X + 2 * X * k / 6, b = -X + 2 * X * (k + 1) / 6; bag.face('timber', [place(a, 0, -.13), place(b, 0, -.13), place(b, 0, -.004), place(a, 0, -.004)], [[a, 0], [b, 0], [b, .13], [a, .13]], .8); }
     for (const e of [-1, 1]) { const q = [place(e * X, 0, -.17), place(e * X, sHip, -.17), place(e * X, sHip, .015), place(e * X, 0, .015)], uv = [[0, 0], [sHip, 0], [sHip, .18], [0, .18]]; bag.face('timber', e > 0 ? q : [...q].reverse(), e > 0 ? uv : [...uv].reverse(), .85); }
     bag.use('rafters');
-    if (o.detail === 'near') { const n = Math.round(L / .95); for (let i = 0; i <= n; i++) { const a = -L / 2 + .1 + (L - .2) * i / n, p = [[a - .06, .05], [a + .06, .05], [a + .06, E / cos + .1], [a - .06, E / cos + .1]], lo = p.map(q => place(...q, -.27)), hi = p.map(q => place(...q, -.13)); bag.face('timber', [...lo].reverse(), p, .8); for (const [i0, i1] of [[0, 1], [1, 2], [3, 0]]) bag.face('timber', [lo[i0], lo[i1], hi[i1], hi[i0]], [[0, 0], [.4, 0], [.4, .14], [0, .14]], .8); } }
+    if (o.detail === 'near') { const n = Math.round(L / .95); for (let i = 0; i <= n; i++) { const a = -L / 2 + .1 + (L - .2) * i / n, p = [[a - .06, .05], [a + .06, .05], [a + .06, E / cos + .1], [a - .06, E / cos + .1]], lo = p.map(q => place(...q, -.27)), hi = p.map(q => place(...q, -.13)); bag.face('timber', [...lo].reverse(), p, .8); for (const [i0, i1] of [[0, 1], [1, 2], [3, 0]]) bag.face('timber', [lo[i0], lo[i1], hi[i1], hi[i0]], i0 ? [[0, 0], [.4, 0], [.4, .14], [0, .14]] : [[END, 0], [END + .12, 0], [END + .12, .14], [END, .14]], .8); } }
     bag.use('roof');
   }
   const end = X - (hipDrop > .05 ? hipIn + V * .4 : 0);

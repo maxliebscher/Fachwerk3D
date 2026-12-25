@@ -10,6 +10,7 @@ for (const kind of farmKinds) test(`${kind} builds closed, finite and within bud
   let triangles = 0;
   each(geometries, (part, key, g) => { for (const name of ['position', 'normal', 'uv', 'color']) assert.ok(g.attributes[name].array.every(Number.isFinite), `${part}/${key}.${name}`); triangles += g.index.count / 3; });
   assert.ok(triangles < BUDGET, `${triangles} triangles`);
+  assert.ok(geometries.infill.infill.attributes.edge.array.every(Number.isFinite) && geometries.infill.infill.attributes.edge.array.some(v => v > .99), 'plaster knows its timbers');
   const g = geometries.roof.roof, q = g.attributes.position, n = g.attributes.normal; let area = 0, high = -Infinity;
   for (let i = 0; i < q.count; i++) high = Math.max(high, q.getY(i));
   assert.ok(Math.abs(high - p.ridgeHeight) < .25 + p.sag, 'roof reaches its ridge');

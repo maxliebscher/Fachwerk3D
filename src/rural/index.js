@@ -20,11 +20,11 @@ export function createFarmGeometry(input, { detail = 'near' } = {}) {
   const plan = input?.farm ? input : planFarm(input), p = plan.farm, bag = createBag(), rnd = random(p.seed); bag.full = p.fullFrame && detail !== 'far';
   const frameFor = (side, hx, hz) => ({ front: (u, v, o) => [u - hx, v, hz + o], back: (u, v, o) => [hx - u, v, -hz - o], right: (u, v, o) => [hx + o, v, hz - u], left: (u, v, o) => [-hx - o, v, u - hz] })[side];
   const L = p.length / 2, W = p.width / 2, last = p.storeys.at(-1).grow, tan = Math.tan(p.pitch);
-  bag.use('plinth'); bag.box('stone', [-L - .05, -p.foundation, -W - .05], [L + .05, p.plinth, W + .05], .92); bag.use('frame');
-  let y = p.plinth;
+  bag.use('plinth'); plinth(bag, L + .05, W + .05, -p.foundation, p.plinth); bag.use('frame');
+  let y = p.plinth; const drift = random(p.seed + 77)() * 9;       // two houses never show the same patch of plaster
   const wall = (side, storey, y0, y1, grow, extra) => {
-    const hx = L + grow, hz = W + grow, len = 2 * (side === 'front' || side === 'back' ? hx : hz), frame = frameFor(side, hx, hz), s = extra.wall;
-    buildWall(bag, frame, { bag, frame, len, y0, y1, rnd, bay: p.bay, rails: p.rails, ledges: p.ledges.filter(l => l.side === side).map(l => l.y), braces: extra.braces, timber: p.timber, detail, fill: s === 'plaster' ? 'infill' : s, clad: s === 'boards' ? 'boards' : s === 'stone' || extra.braces === 'plain' ? 'plain' : 'timber', openings: p.openings.filter(o => o.side === side && o.storey === storey), ...extra });
+    const hx = L + grow, hz = W + grow, len = 2 * (side === 'front' || side === 'back' ? hx : hz), frame = frameFor(side, hx, hz), s = extra.wall, shift = drift + { front: 0, right: 2 * hx, back: 2 * (hx + hz), left: 4 * hx + 2 * hz }[side];
+    buildWall(bag, frame, { bag, frame, shift, len, y0, y1, rnd, bay: p.bay, rails: p.rails, ledges: p.ledges.filter(l => l.side === side).map(l => l.y), braces: extra.braces, timber: p.timber, detail, fill: s === 'plaster' ? 'infill' : s, clad: s === 'boards' ? 'boards' : s === 'stone' || extra.braces === 'plain' ? 'plain' : 'timber', openings: p.openings.filter(o => o.side === side && o.storey === storey), ...extra });
   };
   p.storeys.forEach((s, i) => {
     for (const side of SIDES) wall(side, i, y, y + s.height, s.grow, { wall: s.clad[side] ?? p.clad?.[side] ?? s.wall, braces: s.braces });
@@ -48,6 +48,13 @@ export function createFarmGeometry(input, { detail = 'near' } = {}) {
   for (const o of p.openings) if (o.kind === 'gate' && o.storey === 0 && p.plinth > .05) ramp(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width / 2 + .3, p.plinth);
   bag.use('hall'); if (p.openings.some(o => o.kind === 'gate' && o.open)) hall(bag, L - .14, W - .14, p.plinth, y);
   return { plan, geometries: bag.geometries() };
+}
+
+/** Rubble base. Courses count down from the top and run on around the corners, so no stone is cut at an edge. */
+function plinth(bag, x, z, y0, y1) {
+  const around = 4 * (x + z), k = Math.max(1, Math.round(around / 1.9)) * 1.9 / around, c = [[-x, z], [x, z], [x, -z], [-x, -z]]; let run = 0;
+  c.forEach((a, i) => { const b = c[(i + 1) % 4], u0 = run * k, u1 = (run += Math.hypot(b[0] - a[0], b[1] - a[1])) * k; bag.face('stone', [[a[0], y0, a[1]], [b[0], y0, b[1]], [b[0], y1, b[1]], [a[0], y1, a[1]]], [[u0, y0 - y1], [u1, y0 - y1], [u1, 0], [u0, 0]], .92); });
+  bag.face('stone', [[-x, y1, z], [x, y1, z], [x, y1, -z], [-x, y1, -z]], [[-x, -z], [x, -z], [x, z], [-x, z]], .92);
 }
 
 function steps(bag, frame, u, width, height) {

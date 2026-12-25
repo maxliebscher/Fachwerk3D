@@ -118,6 +118,8 @@ barn.group.getObjectByName('roof').visible = false;
 
 The group holds one named group per part: `roof`, `rafters`, `frame`, `infill`, `openings`, `plinth` and so on. With `fullFrame: true` the hidden rafters, laths and tie beams are built too, so a building can be taken apart step by step. `createFarmGeometry` and `createFarmMaterials` from `fachwerk3d/rural` serve hosts that merge or instance many buildings.
 
+The materials add what shows from one to three metres away: fibres and drying cracks in the timber, rubble that stands out of its mortar, sand and hairline cracks in the plaster, panes with a sky and a room behind them. It is gone before it could shimmer. Hosts can chain their own `onBeforeCompile` as long as they call the existing one. Plaster geometry carries one more attribute, `edge`: how close a point is to the timbers around it.
+
 ## Run locally
 
 Serve the repository root over HTTP and open the address printed by the server.
