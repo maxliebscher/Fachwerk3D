@@ -76,38 +76,38 @@ function wood({ seed, scale, size, mean, knots, cracks, hairs, depth, contrast }
   } });
 }
 
-/** Field and quarry stone laid by hand in rough courses, with lime mortar raked back behind the faces. */
+/** Field and quarry stone laid by hand in rough courses, 5.7 m long before anything repeats, with lime mortar raked back behind the faces. */
 function rubble() {
-  const T = 1.9, N = 1024, r = random(77), px = N / T, inside = new Float32Array(N * N).fill(-1), owner = new Int16Array(N * N).fill(-1), stones = [];
+  const T = 1.9, N = 1024, X = T * 3, M = N * 3, r = random(77), px = N / T, inside = new Float32Array(M * N).fill(-1), owner = new Int16Array(M * N).fill(-1), stones = [];
   const share = (total, a, b) => { const list = []; let s = 0; while (s < total - a * .6) { const q = a + r() * (b - a); list.push(q); s += q; } return list.map(q => q * total / s); };
-  const wobble = field(301, 9, 5, 1, N, N), edge = field(302, 34, 34, 3, N, N), rows = share(T, .1, .21); let y = 0;
+  const wobble = field(301, 27, 5, 1, M, N), edge = field(302, 102, 34, 3, M, N), rows = share(T, .1, .21); let y = 0;
   const lay = (x0, y0, x1, y1) => { const j = () => (r() - .5) * Math.min(.034, (y1 - y0) * .2), g = .0045 + r() * .003; stones.push({ box: [x0, y0, x1, y1], quad: [[x0 + g + Math.abs(j()) * .4, y0 + g + j()], [x1 - g - Math.abs(j()) * .4, y0 + g + j()], [x1 - g + j() * .5, y1 - g + j()], [x0 + g + j() * .5, y1 - g + j()]], round: .012 + r() * .02, kind: r(), tone: r(), hue: r(), tilt: [(r() - .5) * .07, (r() - .5) * .09], out: r() * .005, lane: r() }); };
   for (const h of rows) {
     let x = r() * .3; const start = x;
-    for (const w of share(T, Math.max(.11, h * .8), Math.min(.44, h * 2.9))) {
+    for (const w of share(X, Math.max(.11, h * .8), Math.min(.44, h * 2.9))) {
       if (h > .16 && r() < .3) { const m = h * (.38 + r() * .24); lay(x, y, x + w, y + m); if (w > .26 && r() < .6) { const q = w * (.4 + r() * .2); lay(x, y + m, x + q, y + h); lay(x + q, y + m, x + w, y + h); } else lay(x, y + m, x + w, y + h); }
       else lay(x, y, x + w, y + h);
       x += w;
     }
-    if (Math.abs(x - start - T) > 1e-6) throw Error('course does not close'); y += h;
+    if (Math.abs(x - start - X) > 1e-6) throw Error('course does not close'); y += h;
   }
   const soft = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)); return Math.min(a, b) - h * h / (4 * k); };
   stones.forEach((s, id) => {
     const [x0, y0, x1, y1] = s.box, m = .03, sides = s.quad.map(([ax, ay], i) => { const [bx, by] = s.quad[(i + 1) % 4], l = Math.hypot(bx - ax, by - ay); return [-(by - ay) / l, (bx - ax) / l, -(-(by - ay) * ax + (bx - ax) * ay) / l]; });
     for (let j = Math.floor((y0 - m) * px); j <= (y1 + m) * px; j++) for (let i = Math.floor((x0 - m) * px); i <= (x1 + m) * px; i++) {
-      const k = wrap(j, N) * N + wrap(i, N), qx = (i + .5) / px, qy = (j + .5) / px + (wobble[k] - .5) * .034, d = sides.map(([a, b, c]) => a * qx + b * qy + c);
+      const k = wrap(j, N) * M + wrap(i, M), qx = (i + .5) / px, qy = (j + .5) / px + (wobble[k] - .5) * .034, d = sides.map(([a, b, c]) => a * qx + b * qy + c);
       const e = soft(soft(d[0], d[2], s.round), soft(d[1], d[3], s.round), s.round) + (edge[k] - .5) * .016; if (e > inside[k]) { inside[k] = e; owner[k] = id; }
     }
   });
-  const grain = field(310, 60, 60, 4, N, N), lumps = field(320, 14, 14, 4, N, N), layers = noise(330, 10, 150), cloud = field(340, 6, 6, 3, N, N), pits = field(350, 300, 300, 1, N, N);
+  const grain = field(310, 180, 60, 4, M, N), lumps = field(320, 42, 14, 4, M, N), layers = noise(330, 30, 150), cloud = field(340, 18, 6, 3, M, N), pits = field(350, 900, 300, 1, M, N);
   // buff and brown sandstone, greywacke, a little slate
   const kinds = [[.4, .74, .665, .555], [.58, .665, .585, .49], [.86, .645, .63, .585], [1, .535, .53, .51]];
-  return tile({ size: [N, N], scale: [T, T], mean: [.502, .457, .44], sample(x, y, i, out) {
+  return tile({ size: [M, N], scale: [X, T], mean: [.502, .457, .44], sample(x, y, i, out) {
     const d = inside[i], s = stones[owner[i]], g = grain[i], l = lumps[i], p = pits[i], c = cloud[i];
     const mortar = -.0125 + (l - .5) * .008 + (g - .5) * .004 + (p - .5) * .0008, over = step(-.001, .0035, d + (g - .5) * .004);
     let top = mortar, R = 0, G = 0, B = 0;
     if (s) {
-      const rx = x * T - s.box[0], ry = y * T - s.box[1], tx = rx - Math.round((rx - .2) / T) * T, ty = ry - Math.round((ry - .1) / T) * T, kind = kinds.find(k => s.kind <= k[0]), slate = kind === kinds[3] ? 1 : kind === kinds[2] ? .35 : .12, lay = layers(x + s.lane, y + (l - .5) * .008), t = clamp(d / .017), crown = Math.sqrt(1 - (1 - t) ** 2);
+      const rx = x * X - s.box[0], ry = y * T - s.box[1], tx = rx - Math.round((rx - .2) / X) * X, ty = ry - Math.round((ry - .1) / T) * T, kind = kinds.find(k => s.kind <= k[0]), slate = kind === kinds[3] ? 1 : kind === kinds[2] ? .35 : .12, lay = layers(x + s.lane, y + (l - .5) * .008), t = clamp(d / .017), crown = Math.sqrt(1 - (1 - t) ** 2);
       top = -.013 + crown * (.012 + s.out) + ((tx - .1) * s.tilt[0] + (ty - .07) * s.tilt[1]) * t + (l - .5) * .007 * t + (g - .5) * .0028 + (lay - .5) * .0022 * slate + (p - .5) * .0007;
       const v = (.86 + s.tone * .28) * (1 + (g - .5) * .3 + (l - .5) * .26 + (lay - .5) * .2 * slate + (c - .5) * .16 + (p - .5) * .1) * (.78 + .22 * crown), warm = (s.hue - .5) * .06;
       R = kind[1] * v * (1 + warm); G = kind[2] * v; B = kind[3] * v * (1 - warm);

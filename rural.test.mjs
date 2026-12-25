@@ -71,3 +71,17 @@ test('openings must fit their wall and presets stay untouched', () => {
   assert.throws(() => planHouse({ kind: 'castle' }), RangeError);
   plan().config.openings.length = 0; assert.ok(plan().config.openings.length);
 });
+
+test('measured frames, joist heads and modelled tiles', () => {
+  const base = { kind: 'farmhouse', seed: 3, openings: [], floors: [{ height: '2.2' }, { height: '2.1', joists: .18 }] }, make = more => createFarmGeometry({ ...base, ...more }).geometries, tris = g => g.index.count / 3;
+  const near = (g, u) => { const q = g.frame.timber.attributes.position; for (let i = 0; i < q.count; i++) if (q.getZ(i) > 4.2 && q.getY(i) > .7 && q.getY(i) < 2 && Math.abs(q.getX(i) - u) < .14) return true; return false; };
+  const framed = make({ frames: [{ side: 'front', storey: 0, posts: [-1.3, 2.7], rails: [], braces: [] }], crook: 1 }); assert.ok(near(framed, -1.3) && near(framed, 2.7) && !near(framed, .7));
+  const tiled = make({ tiles: 'modelled' }); each(tiled, (part, key, g) => assert.ok(g.attributes.position.array.every(Number.isFinite) && g.attributes.normal.array.every(Number.isFinite), `${part}/${key}`));
+  assert.ok(tiled.roof.tile && tris(tiled.roof.tile) < 150000);
+  assert.throws(() => planHouse({ ...base, frames: [{ side: 'front', posts: [20] }] }), RangeError); assert.throws(() => planHouse({ ...base, frames: [{ side: 'front', rails: ['a'] }] }), TypeError);
+});
+
+test('an open gate shows the threshing floor, a closed one costs nothing', () => {
+  const hall = open => createFarmGeometry({ kind: 'barn', openings: [{ kind: 'gate', at: -.8, width: 3.5, height: 3.4, sill: 0, open }] }).geometries.hall;
+  assert.ok(hall(.6).hay.index.count && hall(.6).timber); assert.ok(!hall(0));
+});
