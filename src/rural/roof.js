@@ -92,6 +92,11 @@ export function buildCanopy(bag, at, o, rnd) {
   bag.face('boards', [p(-h, 0, -.05), p(h, 0, -.05), p(h, 1, -.05), p(-h, 1, -.05)], [[0, 0], [0, o.width], [1, o.width], [1, 0]], .55);
   for (const s of [-1, 1]) { const q = [p(s * h, 0, -.07), p(s * h, 1, -.07), p(s * h, 1, .06), p(s * h, 0, .06)], uv = [[0, 0], [1, 0], [1, .13], [0, .13]]; bag.face('timber', s < 0 ? q : [...q].reverse(), s < 0 ? uv : [...uv].reverse(), .85); }
   bag.use('frame');
-  for (const u of o.width > 2 ? [-h + .25, 0, h - .25] : [-h + .15, h - .15]) for (const s of [-1, 1]) { const d = .05, a = (v, w) => at(o.u + u + s * d, v, w), q = [a(o.y - drop - .35, .03), a(o.y - drop - .2, .03), a(o.y - drop * .85 - .06, o.depth * .85), a(o.y - drop * .85 - .16, o.depth * .85)]; bag.face('timber', s < 0 ? q : [...q].reverse(), [[0, 0], [0, .15], [1, .15], [1, 0]], .85); }
+  // two struts beside the opening carry a rail under the lower edge
+  for (const u of [-h + .18, h - .18]) { const d = .05, a = (s, v, w) => at(o.u + u + s * d, v, w), top = o.y - drop * .85 - .1, foot = o.y - drop - .42, w = o.depth * .85, end = [[foot, .02], [foot + .17, .02], [top, w], [top - .13, w]], L = Math.hypot(w, top - foot);
+    for (const s of [-1, 1]) { const q = end.map(([v, z]) => a(s, v, z)); bag.face('timber', s < 0 ? q : [...q].reverse(), s < 0 ? [[0, 0], [0, .13], [L, .13], [L, 0]] : [[L, 0], [L, .13], [0, .13], [0, 0]], .85); }
+    for (const [i, j] of [[0, 3], [2, 1]]) bag.face('timber', [a(-1, ...end[i]), a(-1, ...end[j]), a(1, ...end[j]), a(1, ...end[i])], [[0, 0], [L, 0], [L, .1], [0, .1]], .7); }
+  { const y = o.y - drop * .85 - .1, z = o.depth * .85, r = (u, v, w) => at(o.u + u, y + v, z + w), e = h - .04, W2 = 2 * e; for (const f of [[[-e, -.05, .05], [e, -.05, .05], [e, .05, .05], [-e, .05, .05]], [[e, -.05, -.05], [-e, -.05, -.05], [-e, .05, -.05], [e, .05, -.05]], [[-e, -.05, -.05], [e, -.05, -.05], [e, -.05, .05], [-e, -.05, .05]]]) bag.face('timber', f.map(q => r(...q)), [[0, 0], [W2, 0], [W2, .1], [0, .1]], .85);
+    for (const s of [-1, 1]) { const q = [[s * e, -.05, -s * .05], [s * e, -.05, s * .05], [s * e, .05, s * .05], [s * e, .05, -s * .05]].map(k => r(...k)); bag.face('timber', [...q].reverse(), [[0, 0], [.1, 0], [.1, .1], [0, .1]], .8); } }
   bag.use(before);
 }
