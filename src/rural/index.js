@@ -57,9 +57,10 @@ function plinth(bag, x, z, y0, y1) {
   bag.face('stone', [[-x, y1, z], [x, y1, z], [x, y1, -z], [-x, y1, -z]], [[-x, -z], [x, -z], [x, z], [-x, z]], .92);
 }
 
+/** Each step is one dressed slab, a little worn from its neighbour. */
 function steps(bag, frame, u, width, height) {
   const n = Math.max(1, Math.round(height / .19)), r = height / n;
-  for (let i = 0; i < n; i++) { const a = frame(u - width / 2 - .15, 0, .02), b = frame(u + width / 2 + .15, 0, (n - i) * .3 + .05); bag.box('stone', [Math.min(a[0], b[0]), i * r - .5, Math.min(a[2], b[2])], [Math.max(a[0], b[0]), (i + 1) * r - (i === n - 1 ? .02 : 0), Math.max(a[2], b[2])], 1.05); }
+  for (let i = 0; i < n; i++) { const a = frame(u - width / 2 - .15, 0, .02), b = frame(u + width / 2 + .15, 0, (n - i) * .3 + .05); bag.box('slab', [Math.min(a[0], b[0]), i * r - .5, Math.min(a[2], b[2])], [Math.max(a[0], b[0]), (i + 1) * r - (i === n - 1 ? .02 : 0), Math.max(a[2], b[2])], [1.06, .94, 1][i % 3]); }
 }
 
 /** Earth ramp up to a gate, wide enough for a cart. */

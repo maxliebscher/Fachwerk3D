@@ -27,7 +27,7 @@ const recipes = {
 };
 const looks = {
   timber: ['#5a4334', .86], infill: ['#e9e2d0', .95, 'plaster'], brick: ['#a5563d', .92, 'brick'], stone: ['#a39a88', .95, 'stone'], roof: ['#8a5442', .95, 'roof'], boards: ['#8a7862', .93, 'boards'],
-  trim: ['#e8e4d8', .7, null], paint: ['#59664f', .8, 'timber'], glass: ['#1d2529', .12, null], dark: ['#0d0b0a', 1, null], metal: ['#2b2a29', .5, null], slate: ['#59606a', .72, 'slate'], earth: ['#6d5b45', 1, 'plaster']
+  trim: ['#e8e4d8', .7, null], paint: ['#59664f', .8, 'timber'], glass: ['#1d2529', .12, null], dark: ['#0d0b0a', 1, null], metal: ['#2b2a29', .5, null], slate: ['#59606a', .72, 'slate'], slab: ['#8d8577', .95, 'plaster'], earth: ['#6d5b45', 1, 'plaster']
 };
 const cache = new Map();
 function texture(name) { if (!name) return {}; if (!cache.has(name)) { if (name === 'grain') cache.set(name, grain()); else if (surfaces[name]) cache.set(name, surfaces[name]()); else { const [size, k, f, scale] = recipes[name](); cache.set(name, { ...maps(size, k, f), scale }); } } return cache.get(name); }
