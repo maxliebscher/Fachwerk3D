@@ -50,7 +50,7 @@ export function planFarm(input) {
   p.storeys = c.floors.map(f => { grow += Number(f.overhang) * M_PER_VPX; return { height: Number(f.height) * FLOOR, jetty: Number(f.overhang) * M_PER_VPX, grow, wall: f.material, clad: f.clad ?? {}, joists: Number(f.joists ?? 0), braces: STYLES[f.style] }; });
   const half = p.width / 2 + grow, spanOf = side => side === 'front' || side === 'back' ? p.length : p.width;
   p.openings = c.openings.map((o, i) => {
-    const q = { side: 'front', storey: 0, at: 0, width: .8, height: 1.1, sill: .95, kind: 'window', ...o }, name = `openings[${i}]`; pick(q.side, SIDES, `${name}.side`); pick(q.kind, OPENINGS, `${name}.kind`);
+    const q = { side: 'front', storey: 0, at: 0, width: .8, height: 1.1, sill: .95, kind: 'window', ...o }, name = `openings[${i}]`; pick(q.side, SIDES, `${name}.side`); pick(q.kind, OPENINGS, `${name}.kind`); if (Array.isArray(q.open) && (q.kind !== 'gate' || q.open.length !== 2 || !q.open.every(v => v >= 0 && v <= 1))) throw new RangeError(`${name}.open takes two values from 0 to 1, for a gate only.`); if (q.steps !== undefined) pick(q.steps, ['front', 'left', 'right'], `${name}.steps`);
     for (const k of ['at', 'width', 'height', 'sill']) if (!Number.isFinite(q[k])) throw new TypeError(`${name}.${k} must be a finite number.`);
     if (q.shape !== undefined) pick(q.shape, ['diamond', 'arch'], `${name}.shape`);
     if (q.parapet !== undefined) pick(q.parapet, ['cross'], `${name}.parapet`);

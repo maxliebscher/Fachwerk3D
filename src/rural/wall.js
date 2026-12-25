@@ -204,8 +204,8 @@ function opening(f, h, o) {
       }
     }
   } else if (h.kind === 'gate') {
-    reveal('timber', back); const open = h.open ?? 0;
-    for (const s of [-1, 1]) leaf(f, h, s, open, o);
+    reveal('timber', back); const open = Array.isArray(h.open) ? h.open : [h.open ?? 0, h.open ?? 0];
+    for (const s of [-1, 1]) leaf(f, h, s, open[s < 0 ? 0 : 1], o);
   }
   if (h.shape === 'arch') arch(f, h, o);
 }
@@ -231,8 +231,8 @@ function createReveal([a, b, c, d], back) {
 function leaf(f, h, s, open, o) {
   const W = (h.u1 - h.u0) / 2, hinge = s < 0 ? h.u0 : h.u1, H = h.v1 - h.v0, ang = open * 1.85, c = Math.cos(ang), q = Math.sin(ang), n = Math.max(3, Math.round(W / .21)), { rnd } = o;
   const at = (t, v, e) => [hinge - s * (t * c + e * q * -1), h.v0 + v, .0 + t * q + e * c * 1 - .05 * (1 - open)];
-  const boardPlate = (t0, t1, v0, v1, e, th, tint, key = 'boards') => {
-    const F = [[t0, v0], [t1, v0], [t1, v1], [t0, v1]], front = F.map(p => at(...p, e)), rear = F.map(p => at(...p, e - th)), uv = F.map(([t, v]) => [v + hinge, t]);
+  const boardPlate = (t0, t1, v0, v1, e, th, tint, key = 'boards', rise = 0) => {
+    const F = [[t0, v0], [t1, v0 + rise], [t1, v1 + rise], [t0, v1]], front = F.map(p => at(...p, e)), rear = F.map(p => at(...p, e - th)), uv = F.map(([t, v]) => [v + hinge, t]);
     const flip = s > 0; const push = (p, u) => f.raw(key, flip ? [...p].reverse() : p, flip ? [...u].reverse() : u, tint);
     push(front, uv); push([...rear].reverse(), [...uv].reverse());
     for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; push([rear[i], rear[j], front[j], front[i]], [[0, 0], [1, 0], [1, .03], [0, .03]]); }
@@ -240,5 +240,6 @@ function leaf(f, h, s, open, o) {
   for (let i = 0; i < n; i++) boardPlate(W * i / n + .005, W * (i + 1) / n - .005, .04, H - .03, 0, .03, .74 + rnd() * .36);
   if (o.detail === 'far') return;
   for (const y of [.13, .8]) boardPlate(.04, W - .06, H * y, H * y + .13, .026, .026, .7);
+  if (h.braced) boardPlate(.1, W - .12, H * .13 + .13, H * .13 + .27, .026, .026, .72, 'boards', H * .67 - .27);
   for (const y of [.13, .8]) boardPlate(0, W * .7, H * y + .045, H * y + .085, .034, .008, 1, 'metal');
 }

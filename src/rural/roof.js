@@ -95,12 +95,12 @@ function ridgeTiles(bag, end, ridge, dip, slope, rnd) {
   const n = Math.max(1, Math.round(2 * end / .36)), m = 8, idx = []; for (let j = 0; j < m; j++) idx.push(j, m + 1 + j, m + 2 + j, j, m + 2 + j, j + 1);
   for (let i = 0; i < n; i++) {
     const a = -end + 2 * end * i / n, b = -end + 2 * end * (i + 1) / n + .04, tone = .84 + rnd() * .3, up = (rnd() - .5) * .012, off = (rnd() - .5) * .014, pos = [], nor = [], uv = [];
-    for (const [x, r] of [[a, .108], [b, .122]]) for (let j = 0; j <= m; j++) { const q = Math.PI * (.02 + .96 * j / m), z = Math.cos(q), y = Math.sin(q); pos.push(x, ridge + dip(x) - .012 + up + y * r, off + z * r * 1.12); nor.push(0, y, z); uv.push(x, j * .045); }
+    for (const [x, r] of [[a, .108], [b, .122]]) for (let j = 0; j <= m; j++) { const q = Math.PI * (.02 + .96 * j / m), z = Math.cos(q), y = Math.sin(q); pos.push(x, ridge + dip(x) - .05 + up + y * r, off + z * r * 1.12); nor.push(0, y, z); uv.push(x, j * .045); }
     bag.mesh('tile', pos, nor, uv, idx, tone);
-    const rim = [], fan = []; for (const r of [.122, .106]) for (let j = 0; j <= m; j++) { const q = Math.PI * (.02 + .96 * j / m); rim.push([b, ridge + dip(b) - .012 + up + Math.sin(q) * r, off + Math.cos(q) * r * 1.12]); }
+    const rim = [], fan = []; for (const r of [.122, .106]) for (let j = 0; j <= m; j++) { const q = Math.PI * (.02 + .96 * j / m); rim.push([b, ridge + dip(b) - .05 + up + Math.sin(q) * r, off + Math.cos(q) * r * 1.12]); }
     for (let j = 0; j < m; j++) bag.face('tile', [rim[j], rim[m + 1 + j], rim[m + 2 + j], rim[j + 1]].reverse(), [[0, 0], [0, .02], [.04, .02], [.04, 0]], tone * .8);
     for (const s of [1, -1]) {                                   // mortar fillet along both sides
-      const x0 = a, x1 = b - .04, bulge = .118 + rnd() * .02, q = [[x0, 0], [x1, 0]].flatMap(([x]) => [[x, ridge + dip(x) - bulge * 1.28 * slope + .05, s * bulge * 1.28], [x, ridge + dip(x) + .02, s * .1]]), p = [q[0], q[2], q[3], q[1]];
+      const x0 = a, x1 = b - .04, bulge = .118 + rnd() * .02, q = [[x0, 0], [x1, 0]].flatMap(([x]) => [[x, ridge + dip(x) - bulge * 1.28 * slope - .005, s * bulge * 1.28], [x, ridge + dip(x) + .02, s * .1]]), p = [q[0], q[2], q[3], q[1]];
       bag.face('mortar', s > 0 ? p : p.reverse(), [[x0, 0], [x1, 0], [x1, .1], [x0, .1]], .9 + rnd() * .15);
     }
   }
