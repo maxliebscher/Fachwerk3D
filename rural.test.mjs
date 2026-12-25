@@ -83,5 +83,11 @@ test('measured frames, joist heads and modelled tiles', () => {
 
 test('an open gate shows the threshing floor, a closed one costs nothing', () => {
   const hall = open => createFarmGeometry({ kind: 'barn', openings: [{ kind: 'gate', at: -.8, width: 3.5, height: 3.4, sill: 0, open }] }).geometries.hall;
-  assert.ok(hall(.6).hay.index.count && hall(.6).timber); assert.ok(!hall(0));
+  assert.ok(hall(.6).hay.index.count && hall(.6).timber); assert.ok(!hall(0)); assert.ok(!hall([0, 0])); assert.ok(hall([0, .9]).hay.index.count); assert.throws(() => hall([0]), RangeError);
+});
+
+test('steps may run along the wall instead of into the yard', () => {
+  const box = steps => { const g = createFarmGeometry({ kind: 'farmhouse', sockelH: '60', openings: [{ kind: 'door', at: 1, width: 1.1, height: 2, sill: 0, ...(steps && { steps }) }] }).geometries, q = Object.values(g).flatMap(p => p.slab ? [p.slab.attributes.position] : []); let z = -9, x0 = 99, x1 = -99; for (const p of q) for (let i = 0; i < p.count; i++) { z = Math.max(z, p.getZ(i)); x0 = Math.min(x0, p.getX(i)); x1 = Math.max(x1, p.getX(i)); } return { z, x0, x1 }; };
+  const front = box(), left = box('left'), right = box('right'); assert.ok(front.z - left.z > .4 && left.x0 < front.x0 - .4 && right.x1 > front.x1 + .4);
+  assert.throws(() => planHouse({ kind: 'farmhouse', openings: [{ kind: 'door', at: 1, width: 1.1, height: 2, sill: 0, steps: 'up' }] }), RangeError);
 });

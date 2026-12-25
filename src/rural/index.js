@@ -44,9 +44,9 @@ export function createFarmGeometry(input, { detail = 'near' } = {}) {
   bag.use('chimney');
   for (const c of p.chimneys) { const z = c.offset ?? 0, r = .27, foot = bag.full ? 0 : y + (p.pent ? (hw - z) * tan : rise - Math.abs(z) * tan) - .8, top = y + .16 + rise + (c.height ?? .9); bag.box('brick', [c.at - r, foot, z - r], [c.at + r, top, z + r], .9); bag.box('brick', [c.at - r - .05, top, z - r - .05], [c.at + r + .05, top + .14, z + r + .05], .8); bag.box('dark', [c.at - r + .1, top + .14, z - r + .1], [c.at + r - .1, top + .145, z + r - .1]); }
   bag.use('plinth');
-  for (const o of p.openings) if (o.kind === 'door' && o.storey === 0 && p.plinth > .12 && o.sill < .05) steps(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width, p.plinth);
+  for (const o of p.openings) if (o.kind === 'door' && o.storey === 0 && p.plinth > .12 && o.sill < .05) steps(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width, p.plinth, o.steps);
   for (const o of p.openings) if (o.kind === 'gate' && o.storey === 0 && p.plinth > .05) ramp(bag, frameFor(o.side, L, W), (o.side === 'front' || o.side === 'back' ? L : W) + o.at, o.width / 2 + .3, p.plinth);
-  bag.use('hall'); { const g = p.openings.find(o => o.kind === 'gate' && o.open && (o.side === 'front' || o.side === 'back')); if (g) hall(bag, L - .14, W - .14, p.plinth, y, (g.side === 'front' ? 1 : -1) * g.at, g.width, g.side === 'front' ? 1 : -1, rnd, detail); }
+  bag.use('hall'); { const g = p.openings.find(o => o.kind === 'gate' && [o.open].flat().some(Boolean) && (o.side === 'front' || o.side === 'back')); if (g) hall(bag, L - .14, W - .14, p.plinth, y, (g.side === 'front' ? 1 : -1) * g.at, g.width, g.side === 'front' ? 1 : -1, rnd, detail); }
   return { plan, geometries: bag.geometries() };
 }
 
@@ -58,8 +58,13 @@ function plinth(bag, x, z, y0, y1) {
 }
 
 /** Each step is one dressed slab, a little worn from its neighbour. */
-function steps(bag, frame, u, width, height) {
+function steps(bag, frame, u, width, height, way) {
   const n = Math.max(1, Math.round(height / .19)), r = height / n;
+  if (way === 'left' || way === 'right') {                     // a narrow landing before the door, the steps run along the wall
+    const s = way === 'right' ? 1 : -1, deep = .62, half = width / 2 + .12;
+    for (let i = 0; i < n; i++) { const a = frame(u - s * half, 0, .02), b = frame(u + s * (half + (n - 1 - i) * .3), 0, deep - (i === n - 1 ? 0 : .03)); bag.box('slab', [Math.min(a[0], b[0]), i * r - .5, Math.min(a[2], b[2])], [Math.max(a[0], b[0]), (i + 1) * r - (i === n - 1 ? .02 : 0), Math.max(a[2], b[2])], [1.06, .94, 1][i % 3]); }
+    return;
+  }
   for (let i = 0; i < n; i++) { const a = frame(u - width / 2 - .15, 0, .02), b = frame(u + width / 2 + .15, 0, (n - i) * .3 + .05); bag.box('slab', [Math.min(a[0], b[0]), i * r - .5, Math.min(a[2], b[2])], [Math.max(a[0], b[0]), (i + 1) * r - (i === n - 1 ? .02 : 0), Math.max(a[2], b[2])], [1.06, .94, 1][i % 3]); }
 }
 
