@@ -39,7 +39,14 @@ export function createField(bag, frame, limits = [], shift = 0) {
       slab('timber', [[p[0] + dv * h, p[1] - du * h], [q[0] + dv * k, q[1] - du * k], [q[0] - dv * k, q[1] + du * k], [p[0] - dv * h, p[1] + du * h]], out, DEPTH, tint, uv, { ends: true, skip: (i ? '3' : '') + (i < n - 1 ? '1' : '') });
     }
   }
-  return { plate, slab, beam, bent };
+  /** A brace runs on past both ends and is cut off along the timbers it meets, `planes` being half planes a * u + b * v <= c in the wall. */
+  function brace(u0, v0, u1, v1, w, tint, out, planes) {
+    const l = Math.hypot(u1 - u0, v1 - v0); if (l < .02) return;
+    const du = (u1 - u0) / l, dv = (v1 - v0) / l, h = w / 2, x = w * 1.4, s = (u0 * 7.3 + v0 * 3.1) % 5, a = [u0 - du * x, v0 - dv * x], b = [u1 + du * x, v1 + dv * x];
+    const p = planes.reduce((q, [i, j, k]) => q.length ? cut(q, i, j, k) : q, [[a[0] + dv * h, a[1] - du * h], [b[0] + dv * h, b[1] - du * h], [b[0] - dv * h, b[1] + du * h], [a[0] - dv * h, a[1] + du * h]]);
+    slab('timber', p, out, DEPTH, tint, (u, v) => [(u - u0) * du + (v - v0) * dv + s, (v - v0) * du - (u - u0) * dv + s]);
+  }
+  return { plate, slab, beam, bent, brace };
 }
 
 const rect = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
@@ -83,11 +90,20 @@ export function buildWall(bag, frame, o) {
       for (const u of [...heads].sort((a, b) => a - b)) { if (u - last > 1.15) heads.add((u + last) / 2); last = u; }
       for (const u of heads) f.slab('timber', rect(u - .085, floor, u + .085, y0), .05 + rnd() * .03, DEPTH + .05, shade(), (a, b) => [END + a - u + .085, b - floor]);
     }
+    // no brace ends in the open: it is cut along the sill, the plate and the post or rail it meets
+    const brace = (a, b, c, d) => {
+      const low = y0 + w, high = y1 - (o.gable ? 0 : w), planes = [[-1, 0, -w], [1, 0, len - w], [0, -1, -low], [0, 1, high]];
+      for (const [u, v, p] of [[a, b, c], [c, d, a]]) {
+        const post = posts.find((q, i) => i && i < posts.length - 1 && Math.abs(q - u) < w * .7); if (post !== undefined) { const k = Math.sign(p - u) || 1; planes.push([-k, 0, -k * post]); continue; }
+        const rail = levels.find(q => Math.abs(q - v) < w * .5); if (rail !== undefined) { const k = Math.sign((v === b ? d : b) - v) || 1; planes.push([0, -k, -k * rail]); }
+      }
+      f.brace(a, b, c, d, w * .86 * wob(), shade(), PROUD + .004, planes);
+    };
     if (grid) {
       for (const q of grid.posts) if (Array.isArray(q)) beam(q[0] + len / 2, floor + q[1], q[0] + len / 2, floor + q[2], w * wob(), shade());
       for (const q of grid.rails) if (Array.isArray(q)) beam(q[1] + len / 2, floor + q[0], q[2] + len / 2, floor + q[0], w * .82 * wob(), shade());
-      for (const [a, b, c, d] of grid.braces) beam(a + len / 2, floor + b, c + len / 2, floor + d, w * .86 * wob(), shade(), PROUD + .004);
-    } else for (const b of braceLines(o.braces, posts, y0 + w, y1 - (o.gable ? 0 : w), free)) beam(...b, w * .86 * wob(), shade(), PROUD + .004);
+      for (const [a, b, c, d] of grid.braces) brace(a + len / 2, floor + b, c + len / 2, floor + d);
+    } else for (const b of braceLines(o.braces, posts, y0 + w, y1 - (o.gable ? 0 : w), free)) brace(...b);
   }
   bag.use('openings'); for (const h of all) opening(f, h, o); bag.use(before);
 }

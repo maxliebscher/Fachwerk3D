@@ -91,3 +91,8 @@ test('steps may run along the wall instead of into the yard', () => {
   const front = box(), left = box('left'), right = box('right'); assert.ok(front.z - left.z > .4 && left.x0 < front.x0 - .4 && right.x1 > front.x1 + .4);
   assert.throws(() => planHouse({ kind: 'farmhouse', openings: [{ kind: 'door', at: 1, width: 1.1, height: 2, sill: 0, steps: 'up' }] }), RangeError);
 });
+
+test('braces are cut along the timbers they meet', () => {
+  const lowest = style => { const g = createFarmGeometry({ kind: 'farmhouse', sockelH: '40', openings: [], crook: 0, floors: [{ height: '2.3', style }] }).geometries.frame.timber; return { tris: g.index.count, y: g.attributes.position }; };
+  const plain = lowest('skelett'); for (const style of ['hessenmann', 'k_streben']) { const g = lowest(style); assert.ok(g.tris > plain.tris); let a = 9, b = 9; for (let i = 0; i < g.y.count; i++) a = Math.min(a, g.y.getY(i)); for (let i = 0; i < plain.y.count; i++) b = Math.min(b, plain.y.getY(i)); assert.ok(Math.abs(a - b) < .02, 'no brace hangs below the sill'); }
+});
