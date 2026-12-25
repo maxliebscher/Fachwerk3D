@@ -2,27 +2,32 @@
 import { cut } from './bag.js';
 
 const PROUD = .028, DEPTH = .11;
+/** Timber faces with u from here on show growth rings: the cut end of a beam. */
+export const END = -1000;
 
-/** `frame` maps (u, v, out) to local space. `limits` are half planes [a, b, c] that clip a gable field. */
-export function createField(bag, frame, limits = []) {
+/** `frame` maps (u, v, out) to local space. `limits` are half planes [a, b, c] that clip a gable field, `shift` starts the
+ * surface pattern further along, so it runs on around the corners. */
+export function createField(bag, frame, limits = [], shift = 0) {
   const clip = poly => limits.reduce((p, [a, b, c]) => p.length ? cut(p, a, b, c) : p, poly);
-  function plate(key, poly, out, tint, uvOf = (u, v) => [u, v]) {
-    const p = clip(poly); if (p.length > 2) bag.face(key, p.map(([u, v]) => frame(u, v, out)), p.map(q => uvOf(...q)), tint);
+  const along = (u, v) => [u + shift, v];
+  function plate(key, poly, out, tint, uvOf = along, edgeOf) {
+    const p = clip(poly); if (p.length > 2) bag.face(key, p.map(([u, v]) => frame(u, v, out)), p.map(q => uvOf(...q)), tint, edgeOf && p.map(q => edgeOf(...q)));
   }
-  function slab(key, poly, out, depth, tint, uvOf = (u, v) => [u, v]) {
+  function slab(key, poly, out, depth, tint, uvOf = along, { skip = '', ends = false } = {}) {
     const p = clip(poly); if (p.length < 3) return;
     bag.face(key, p.map(([u, v]) => frame(u, v, out)), p.map(q => uvOf(...q)), tint);
     if (bag.full) { const r = [...p].reverse(); bag.face(key, r.map(([u, v]) => frame(u, v, out - depth)), r.map(q => uvOf(...q)), tint * .9); }
     for (let i = 0; i < p.length; i++) {
+      if (skip.includes(i)) continue;
       const a = p[i], b = p[(i + 1) % p.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (l < 1e-4) continue;
-      bag.face(key, [frame(...a, out - depth), frame(...b, out - depth), frame(...b, out), frame(...a, out)], [[0, 0], [l, 0], [l, depth], [0, depth]], tint);
+      bag.face(key, [frame(...a, out - depth), frame(...b, out - depth), frame(...b, out), frame(...a, out)], ends && i % 2 ? [[END, 0], [END + l, 0], [END + l, depth], [END, depth]] : [[0, 0], [l, 0], [l, depth], [0, depth]], tint);
     }
   }
   function beam(u0, v0, u1, v1, w, tint = 1, out = PROUD, key = 'timber') {
     const l = Math.hypot(u1 - u0, v1 - v0); if (l < .02) return;
     const du = (u1 - u0) / l, dv = (v1 - v0) / l, h = w / 2, s = (u0 * 7.3 + v0 * 3.1) % 5;
     slab(key, [[u0 + dv * h, v0 - du * h], [u1 + dv * h, v1 - du * h], [u1 - dv * h, v1 + du * h], [u0 - dv * h, v0 + du * h]],
-      out, DEPTH, tint, (u, v) => [(u - u0) * du + (v - v0) * dv + s, (v - v0) * du - (u - u0) * dv + s]);
+      out, DEPTH, tint, (u, v) => [(u - u0) * du + (v - v0) * dv + s, (v - v0) * du - (u - u0) * dv + s], { ends: key === 'timber' });
   }
   return { plate, slab, beam };
 }
@@ -34,7 +39,7 @@ const rect = (u0, v0, u1, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
  * o: { len, y0, y1, bay, rails, braces, openings, fill, timber, jitter, rnd, clad, gable }
  */
 export function buildWall(bag, frame, o) {
-  const { len, y0, y1, rnd } = o, f = createField(bag, frame, o.limits);
+  const { len, y0, y1, rnd } = o, f = createField(bag, frame, o.limits, o.shift);
   const part = o.gable ? 'rafters' : 'frame', before = bag.use(part);          // a gable triangle stands and falls with the roof frame
   const w = o.timber, wob = () => 1 + (rnd() - .5) * .22, shade = () => .86 + rnd() * .28;
   const all = o.openings.map(q => ({ ...q, u0: len / 2 + q.at - q.width / 2, u1: len / 2 + q.at + q.width / 2, v0: y0 + q.sill, v1: y0 + q.sill + q.height })), holes = all.filter(h => h.shape !== 'diamond');
@@ -52,7 +57,7 @@ export function buildWall(bag, frame, o) {
     let from = 0; for (const h of holes.filter(h => h.v0 < y0 + .05).sort((a, b) => a.u0 - b.u0)) { f.beam(from, y0 + w / 2, h.u0, y0 + w / 2, w, shade()); from = h.u1; } f.beam(from, y0 + w / 2, len, y0 + w / 2, w, shade());
     if (!o.gable) f.beam(0, y1 - w / 2, len, y1 - w / 2, w, shade());
     const jamb = u => o.gable && holes.find(h => Math.abs(u - h.u0 + w / 2) < .01 || Math.abs(u - h.u1 - w / 2) < .01), under = v => Math.max(y0 + w, ...levels.filter(q => q < v)), over = v => Math.min(y1, ...levels.filter(q => q > v));
-    posts.forEach((u, i) => { const h = jamb(u); if (h) return f.beam(u, under(h.v0), u, over(h.v1), w * .8, shade()); const e = i === 0 ? w / 2 : i === posts.length - 1 ? -w / 2 : 0; f.beam(u + e, y0 + w, u + e, o.gable ? y1 : y1 - w, w * (e ? 1.15 : wob()), shade()); });
+    posts.forEach((u, i) => { const h = jamb(u); if (h) return f.beam(u, under(h.v0), u, over(h.v1), w * .8, shade()); const e = i === 0 ? w / 2 : i === posts.length - 1 ? -w / 2 : 0; f.beam(u + e, y0 + w, u + e, o.gable ? y1 : y1 - w, w * (e ? 1.15 : Math.max(wob(), holes.some(h => Math.abs(u - h.u0 + w / 2) < .01 || Math.abs(u - h.u1 - w / 2) < .01) ? 1 : 0)), shade()); });
     const free = (a, b) => !holes.some(h => h.u1 > a + .05 && h.u0 < b - .05);
     for (let i = 1; i < posts.length; i++) {
       const a = posts[i - 1], b = posts[i], hole = holes.find(h => h.u0 > a - .1 && h.u1 < b + .1);
@@ -85,11 +90,23 @@ function braceLines(pattern, posts, v0, v1, free) {
 function infill(f, holes, us, vs, o, tone, bag) {
   const before = bag.use(o.clad === 'plain' && o.fill === 'stone' ? 'plinth' : 'infill');
   const uu = [...new Set([...us, ...holes.flatMap(h => [h.u0, h.u1])])].sort((a, b) => a - b), vv = [...new Set([...vs, ...holes.flatMap(h => [h.v0, h.v1])])].sort((a, b) => a - b);
+  const rims = timbers(holes, us, vs, o);
   for (let i = 1; i < uu.length; i++) for (let j = 1; j < vv.length; j++) {
     const u = (uu[i] + uu[i - 1]) / 2, v = (vv[j] + vv[j - 1]) / 2; if (uu[i] - uu[i - 1] < 1e-4 || vv[j] - vv[j - 1] < 1e-4) continue;
-    if (!holes.some(h => u > h.u0 && u < h.u1 && v > h.v0 && v < h.v1)) f.plate(o.fill, rect(uu[i - 1], vv[j - 1], uu[i], vv[j]), 0, tone());
+    if (!holes.some(h => u > h.u0 && u < h.u1 && v > h.v0 && v < h.v1)) f.plate(o.fill, rect(uu[i - 1], vv[j - 1], uu[i], vv[j]), 0, tone(), undefined, o.clad === 'plain' ? undefined : rims(u, v));
   }
   bag.use(before);
+}
+
+/** Distance to the visible edges of the timbers around (u, v), as a function that gives `edge` for any point of that panel. */
+function timbers(holes, us, vs, o) {
+  const w = o.timber, reach = .3, near = d => 1 - d / reach, last = us.length - 1, half = i => i === 0 || i === last ? w * 1.07 : w * .5;
+  return (u, v) => {
+    const own = holes.filter(h => u > h.u0 - w && u < h.u1 + w), bars = own.length ? own.flatMap(h => [[h.v0, w * .8, 0], [h.v1, 0, w * .8]]) : vs.slice(1, -1).map(q => [q, w * .41, w * .41]);
+    bars.push([vs[0], 0, w]); if (!o.gable) bars.push([vs.at(-1), w, 0]);
+    const at = us.map((q, i) => [q, i]), l = at.filter(q => q[0] < u).at(-1), r = at.find(q => q[0] > u), b = bars.filter(q => q[0] < v).sort((a, c) => c[0] - a[0])[0], t = bars.filter(q => q[0] > v).sort((a, c) => a[0] - c[0])[0];
+    return (x, y) => [l ? near(x - l[0] - half(l[1])) : -9, r ? near(r[0] - half(r[1]) - x) : -9, b ? near(y - b[0] - b[2]) : -9, t ? near(t[0] - t[1] - y) : -9];
+  };
 }
 
 function boards(f, holes, o) {
@@ -113,19 +130,36 @@ function ledge(f, holes, v, o) {
 /** Windows, doors, gates and hatches share one reveal. */
 function opening(f, h, o) {
   const back = -.1, { u0, u1, v0, v1 } = h, W = u1 - u0, H = v1 - v0, { rnd } = o;
-  const reveal = (key, d) => { const q = rect(u0, v0, u1, v1), deep = createReveal(q, d); for (const [p, uv] of deep) f.raw(key, p, uv); };
+  const g = .0015, reveal = (key, d) => { const q = rect(u0 + g, v0 + g, u1 - g, v1 - g), deep = createReveal(q, d); for (const [p, uv] of deep) f.raw(key, p, uv); };
   f.raw = (key, p, uv, t = 1) => o.bag.face(key, p.map(q => o.frame(...q)), uv, t);
   const bar = (a, b, c, d, out, key = 'trim', t = 1, depth = .035) => f.slab(key, rect(a, b, c, d), out, depth, t, d - b > c - a ? (u, v) => [v, u] : undefined);
+  // mitred frame: four faces and the four edges towards the opening
+  const ring = (a, b, c, d, e, out, depth, key = 'trim', t = 1, open = false) => {
+    const P = rect(a, b, c, d), Q = rect(a + e, b + (open ? 0 : e), c - e, d - e);
+    for (let i = open ? 1 : 0; i < 4; i++) { const j = (i + 1) % 4, l = Math.hypot(P[j][0] - P[i][0], P[j][1] - P[i][1]), s = i * .37 + a; f.raw(key, [[...P[i], out], [...P[j], out], [...Q[j], out], [...Q[i], out]], [[s, 0], [s + l, 0], [s + l - e, e], [s + e, e]], t * (i % 2 ? 1 : .97)); f.raw(key, [[...Q[i], out], [...Q[j], out], [...Q[j], out - depth], [...Q[i], out - depth]], [[s, e], [s + l, e], [s + l, e + depth], [s, e + depth]], t * .9); }
+  };
+  // panes carry their own 0 to 1 coordinates, the whole number in u tells one window from the next
+  const pane = (a, b, c, d, out) => { const r = rnd(), id = Math.floor(r * 97) * 2; f.plate('glass', rect(a, b, c, d), out, .8 + r * .4, (u, v) => [id + .002 + .996 * (u - a) / (c - a), (v - b) / (d - b)]); };
+  // forged strap hinge, narrowing to its tip
+  const strap = (v, l, out) => { const a = u0 + .035; f.slab('metal', [[a, v - .019], [a + l * .85, v - .011], [a + l, v], [a + l * .85, v + .011], [a, v + .019]], out, .007, 1); };
   if (h.shape === 'diamond') {                                   // a dark lozenge set into a panel, no jambs
-    const c = [(u0 + u1) / 2, (v0 + v1) / 2], ring = s => [[c[0], c[1] - H / 2 * s], [c[0] + W / 2 * s, c[1]], [c[0], c[1] + H / 2 * s], [c[0] - W / 2 * s, c[1]]];
-    f.plate('timber', ring(1), .03); f.plate('dark', ring(.84), .034);
+    const c = [(u0 + u1) / 2, (v0 + v1) / 2], lozenge = s => [[c[0], c[1] - H / 2 * s], [c[0] + W / 2 * s, c[1]], [c[0], c[1] + H / 2 * s], [c[0] - W / 2 * s, c[1]]];
+    f.plate('timber', lozenge(1), .03); f.plate('dark', lozenge(.84), .034);
   } else if (h.kind === 'window') {
-    reveal('trim', back); f.plate('glass', rect(u0, v0, u1, v1), back + .012, .8 + rnd() * .4);
-    const e = .055, m = .024, leaves = W > .62 ? 2 : 1, rows = H > .95 ? 3 : 2;
-    bar(u0, v0, u0 + e, v1, -.03); bar(u1 - e, v0, u1, v1, -.03); bar(u0 + e, v0, u1 - e, v0 + e, -.03); bar(u0 + e, v1 - e, u1 - e, v1, -.03);
-    if (leaves === 2) bar((u0 + u1) / 2 - e * .6, v0 + e, (u0 + u1) / 2 + e * .6, v1 - e, -.026);
-    if (o.detail !== 'far') for (let r = 1; r < rows; r++) bar(u0 + e, v0 + H * r / rows - m / 2, u1 - e, v0 + H * r / rows + m / 2, -.05);
-    bar(u0 - .05, v0 - .05, u1 + .05, v0, .06, 'trim', .95, .09);
+    reveal('trim', back); pane(u0, v0, u1, v1, back + .008);
+    const e = .037, k = .029, m = .021, mid = (u0 + u1) / 2, far = o.detail === 'far', leaves = W > .62 ? 2 : 1, rows = H > .95 ? 3 : 2;
+    // frame, then the casements a step behind it, then the glazing bars, then the glass
+    ring(u0, v0, u1, v1, e, -.018, far ? .074 : .024);
+    for (let i = 0; i < leaves; i++) {
+      const a = leaves === 2 && i ? mid : u0 + e - .004, b = leaves === 2 && !i ? mid : u1 - e + .004, c = v0 + e - .004, d = v1 - e + .004; if (far) { if (i) f.plate('trim', rect(mid - k, c, mid + k, d), -.04); continue; }
+      ring(a, c, b, d, k, -.04, .052, 'trim', .97);
+      for (let r = 1; r < rows; r++) { const y = c + k + (d - c - 2 * k) * r / rows; f.slab('trim', rect(a + k, y - m / 2, b - k, y + m / 2), -.056, .036, 1, undefined, { skip: '13' }); }
+    }
+    if (leaves === 2 && !far) f.slab('trim', rect(mid - .014, v0 + e, mid + .014, v1 - e), -.03, .012, 1.02, (u, v) => [v, u], { skip: '02' });
+    // the sill falls outwards and throws the rain clear of the wall
+    { const a = u0 - .05, b = u1 + .05, top = v0 + .012, low = v0 - .014, foot = v0 - .05, z = .068, q = (key, p, t) => f.raw('trim', p, [[0, 0], [b - a, 0], [b - a, .09], [0, .09]], t);
+      q('trim', [[a, low, z], [b, low, z], [b, top, -.03], [a, top, -.03]], .97); q('trim', [[a, foot, z], [b, foot, z], [b, low, z], [a, low, z]], .94); q('trim', [[a, foot, -.01], [b, foot, -.01], [b, foot, z], [a, foot, z]], .8);
+      q('trim', [[a, foot, -.01], [a, foot, z], [a, low, z], [a, top, -.01]], .9); q('trim', [[b, foot, z], [b, foot, -.01], [b, top, -.01], [b, low, z]], .9); }
     if (h.shutters && o.detail !== 'far') for (const s of [-1, 1]) {
       const sw = W * .5, a = s < 0 ? u0 - sw - .03 : u1 + .03; bar(a, v0, a + sw, v1, .062, 'paint', .92 + rnd() * .16, .03);
       for (const y of [.18, .78]) bar(a + .04, v0 + H * y, a + sw - .04, v0 + H * y + .07, .078, 'paint', .82, .016);
@@ -133,10 +167,17 @@ function opening(f, h, o) {
   } else if (h.kind === 'door' || h.kind === 'hatch') {
     reveal('timber', back); const skin = h.kind === 'hatch' || h.plain ? 'boards' : 'paint', n = Math.max(2, Math.round(W / .19));
     const lite = h.kind === 'door' && h.light ? .34 : 0, top = v1 - lite;
-    for (let i = 0; i < n; i++) f.slab(skin, rect(u0 + W * i / n + .004, v0 + .02, u0 + W * (i + 1) / n - .004, top), -.045 + rnd() * .004, .03, .9 + rnd() * .16, (u, v) => [v, u]);
+    for (let i = 0; i < n; i++) f.slab(skin, rect(u0 + W * i / n + .0045, v0 + .02, u0 + W * (i + 1) / n - .0045, top), -.045 + rnd() * .005, .03, .9 + rnd() * .16, (u, v) => [v, u]);
     f.plate('dark', rect(u0, v0, u1, top), back + .02);
-    if (lite) { f.plate('glass', rect(u0, top, u1, v1), back + .02); bar(u0, top, u1, top + .06, -.03, 'timber'); }
-    if (o.detail !== 'far') { for (const y of [.2, .8]) bar(u0 + .06, v0 + (top - v0) * y, u1 - .06, v0 + (top - v0) * y + .09, -.026, skin, .8, .02); if (h.kind === 'door') { bar(u1 - .16, v0 + 1.02, u1 - .11, v0 + 1.07, .012, 'metal', 1, .04); } }
+    if (lite) { pane(u0, top, u1, v1, back + .02); bar(u0, top, u1, top + .06, -.012, 'timber', 1, .07); if (o.detail !== 'far') bar((u0 + u1) / 2 - .013, top + .06, (u0 + u1) / 2 + .013, v1 - .05, -.05, 'timber'); }
+    if (o.detail !== 'far') {
+      ring(u0, v0, u1, v1, .05, -.016, .035, 'timber', .95, true);
+      for (const y of [.2, .8]) { const v = v0 + (top - v0) * y; f.slab(skin, rect(u0 + .055, v, u1 - .055, v + .1), -.022, .02, .82, (a, b) => [a + y * 5, b + y]); strap(v + .05, W * .62, -.014); }
+      if (h.kind === 'door') {                                   // thumb latch: plate, grip and a short bar into the frame
+        const a = u1 - .15, v = v0 + 1; f.plate('metal', [[a - .018, v - .1], [a + .018, v - .1], [a + .024, v], [a + .018, v + .09], [a - .018, v + .09], [a - .024, v]], -.037, 1.25);
+        f.slab('metal', rect(a - .008, v - .075, a + .008, v + .045), .008, .012, 1, undefined, {}); for (const y of [-.075, .033]) f.slab('metal', rect(a - .008, v + y, a + .008, v + y + .012), .004, .045, 1); f.slab('metal', rect(a - .03, v + .06, u1 - .02, v + .074), -.008, .03, 1.1);
+      }
+    }
   } else if (h.kind === 'gate') {
     reveal('timber', back); const open = h.open ?? 0;
     for (const s of [-1, 1]) leaf(f, h, s, open, o);
