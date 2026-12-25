@@ -107,7 +107,7 @@ function boards(f, holes, o) {
 /** Weatherboard across a boarded wall: covers the joint between two lengths of boards and throws the rain off. */
 function ledge(f, holes, v, o) {
   let runs = [[0, o.len]]; for (const h of holes) if (h.v0 - .06 < v + .1 && h.v1 > v) runs = runs.flatMap(([p, q]) => [[p, Math.min(q, h.u0 - .04)], [Math.max(p, h.u1 + .04), q]].filter(r => r[1] - r[0] > .05));
-  for (const [p, q] of runs) { f.slab('boards', rect(p, v, q, v + .035), .12, .12, 1.7); f.slab('boards', rect(p, v + .035, q, v + .12), .07, .07, 1.4); }
+  for (const [p, q] of runs) { f.slab('boards', rect(p, v, q, v + .045), .17, .17, 2.1); f.slab('boards', rect(p, v + .045, q, v + .15), .1, .1, 1.7); }
 }
 
 /** Windows, doors, gates and hatches share one reveal. */
